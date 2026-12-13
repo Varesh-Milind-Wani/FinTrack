@@ -5,6 +5,8 @@ import { formatCurrency } from "../utils/money";
 import { useAppDialog } from "../components/AppDialog";
 import PersonalCashFlowTable from "../components/PersonalCashFlowTable";
 import ExpenseMonthChartDialog from "../components/ExpenseMonthChartDialog";
+import RecordDataTools from "../components/RecordDataTools";
+import { mergeRecordsById } from "../utils/recordDataTransfer";
 
 interface Props {
   user: UserAccount;
@@ -77,6 +79,11 @@ const evaluateAmountExpression = (expression: string): { value: number | null; e
 const Expenses = ({ user, onSave }: Props) => {
   const { confirm } = useAppDialog();
   const expenses = user.expenses ?? EMPTY_EXPENSES;
+  const importExpenses = (incoming: Expense[]) => {
+    const existingIds = new Set(expenses.map((entry) => entry.id));
+    onSave({ ...user, expenses: mergeRecordsById(expenses, incoming) });
+    return { imported: incoming.filter((entry) => !existingIds.has(entry.id)).length, updated: incoming.filter((entry) => existingIds.has(entry.id)).length };
+  };
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [form, setForm] = useState(blank());
@@ -131,7 +138,7 @@ const Expenses = ({ user, onSave }: Props) => {
   return <div className="page-content expenses-page">
     <div className="page-heading expense-page-heading">
       <div><span className="eyebrow">PERSONAL FINANCE</span><h1>Expense tracker</h1><p>Keep personal spending separate from trades and investments.</p></div>
-      <button className="primary-button" onClick={openAdd}><Plus size={16} /> Add expense</button>
+      <div className="heading-actions"><RecordDataTools recordType="expenses" records={expenses} noun="expenses" onImport={importExpenses} /><button className="primary-button" onClick={openAdd}><Plus size={16} /> Add expense</button></div>
     </div>
     <div className="stats-grid-three expense-summary-grid" style={{ marginBottom: 24 }}>
       <div className="stat-card"><div className="stat-card-top"><div className="stat-icon loss"><ReceiptText size={19} /></div><span>Total expenses</span></div><div className="stat-value negative">{fmt(total)}</div><div className="stat-trend neutral">All recorded spending</div></div>

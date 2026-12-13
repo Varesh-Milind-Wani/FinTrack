@@ -19,6 +19,7 @@ import {
   RotateCcw,
   BellRing,
   ArrowRight,
+  Maximize2,
 } from "lucide-react";
 
 import ChartPanel from "../components/ChartPanel";
@@ -26,7 +27,7 @@ import { calculateDailyPnlVolatility } from "../utils/volatility";
 import { calculateDailyTradeVolume, calculateTradeVolume } from "../utils/tradeVolume";
 import { getWeekdayOutlook } from "../utils/weekdayNotifications";
 
-import type { UserAccount } from "../types/finance";
+import type { Investment, InvestmentType, UserAccount } from "../types/finance";
 import { formatCurrency as formatAppCurrency, getCurrencyRateDate } from "../utils/money";
 const CHART_GRID_LINE_COLOR = "rgba(148, 163, 184, 0.08)";
 
@@ -80,6 +81,36 @@ const getEffectiveWorkdayDate = (date: Date) => {
   return effectiveDate;
 };
 
+const INVESTMENT_TYPE_LABELS: Record<InvestmentType, string> = {
+  stocks: "Stocks",
+  mutual_fund: "Mutual Fund",
+  crypto: "Crypto",
+  gold: "Gold",
+  real_estate: "Real Estate",
+  fd: "Fixed Deposit",
+  other: "Other",
+};
+
+const INVESTMENT_TYPE_COLORS: Record<InvestmentType, string> = {
+  stocks: "#60a5fa",
+  mutual_fund: "#34d399",
+  crypto: "#fbbf24",
+  gold: "#facc15",
+  real_estate: "#a78bfa",
+  fd: "#22d3ee",
+  other: "#94a3b8",
+};
+
+const getInvestmentValue = (item: Investment) =>
+  item.isClosed && item.exitPrice != null
+    ? item.exitPrice * (item.quantity ?? 1)
+    : item.currentValue;
+
+const getInvestmentPnl = (item: Investment) =>
+  item.positionSide === "short"
+    ? item.amount - getInvestmentValue(item)
+    : getInvestmentValue(item) - item.amount;
+
 const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
   const [isEditingCost, setIsEditingCost] = useState(false);
   const [costInput, setCostInput] = useState(String(user.defaultCostAmount ?? 0));
@@ -96,6 +127,216 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
   const [selectedWeekday, setSelectedWeekday] = useState<string | null>(null);
   const [selectedWeekdayPage, setSelectedWeekdayPage] = useState(1);
+  const [showInvestmentTrend, setShowInvestmentTrend] = useState(false);
+  const [expandedDetailCard, setExpandedDetailCard] = useState<"rhythm" | "volatility" | "volume" | "costs" | "monthly" | "health" | null>(null);
+  const [detailChartView, setDetailChartView] = useState<"both" | "trend" | "bar">("both");
+
+  useEffect(() => {
+    if (!showInvestmentTrend && !expandedDetailCard) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowInvestmentTrend(false);
+        setExpandedDetailCard(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [expandedDetailCard, showInvestmentTrend]);
+
+  const investmentSummary = useMemo(() => {
+    const items = user.investments ?? [];
+    let openInvested = 0;
+    let portfolioValue = 0;
+    let totalInvested = 0;
+    let totalValue = 0;
+    let totalPnl = 0;
+    let openCount = 0;
+    let closedCount = 0;
+
+    const byDate = new Map<string, { invested: number; value: number; pnl: number; count: number }>();
+    const byTypeMap = new Map<InvestmentType, { invested: number; value: number; pnl: number; count: number }>();
+
+    for (const item of items) {
+      const value = getInvestmentValue(item);
+      const pnl = getInvestmentPnl(item);
+      totalInvested += item.amount;
+      totalValue += value;
+      totalPnl += pnl;
+      if (item.isClosed) {
+        closedCount += 1;
+      } else {
+        openCount += 1;
+        openInvested += item.amount;
+        portfolioValue += value;
+      }
+
+      const dateKey = (item.date || "").slice(0, 10) || "Unknown";
+      const d = byDate.get(dateKey) ?? { invested: 0, value: 0, pnl: 0, count: 0 };
+      d.invested += item.amount;
+      d.value += value;
+      d.pnl += pnl;
+      d.count += 1;
+      byDate.set(dateKey, d);
+
+      const t = byTypeMap.get(item.type) ?? { invested: 0, value: 0, pnl: 0, count: 0 };
+      t.invested += item.amount;
+      t.value += value;
+      t.pnl += pnl;
+      t.count += 1;
+      byTypeMap.set(item.type, t);
+    }
+
+    const sortedDates = [...byDate.keys()].sort((a, b) => a.localeCompare(b));
+    let runningInvested = 0;
+    let runningValue = 0;
+    let runningPnl = 0;
+    const trendDates: string[] = [];
+    const cumulativeInvested: number[] = [];
+    const cumulativeValue: number[] = [];
+    const cumulativePnl: number[] = [];
+
+    for (const key of sortedDates) {
+      const row = byDate.get(key)!;
+      runningInvested += row.invested;
+      runningValue += row.value;
+      runningPnl += row.pnl;
+      const parsed = key !== "Unknown" ? parseLocalDate(key) : null;
+      trendDates.push(parsed ? parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : key);
+      cumulativeInvested.push(Number(runningInvested.toFixed(2)));
+      cumulativeValue.push(Number(runningValue.toFixed(2)));
+      cumulativePnl.push(Number(runningPnl.toFixed(2)));
+    }
+
+    const byType = [...byTypeMap.entries()]
+      .map(([type, data]) => ({
+        type,
+        label: INVESTMENT_TYPE_LABELS[type] ?? type,
+        color: INVESTMENT_TYPE_COLORS[type] ?? "#94a3b8",
+        ...data,
+      }))
+      .sort((a, b) => b.value - a.value);
+
+    const roiPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
+
+    return {
+      count: items.length,
+      openCount,
+      closedCount,
+      openInvested,
+      portfolioValue,
+      totalInvested,
+      totalValue,
+      totalPnl,
+      roiPct,
+      trendDates,
+      cumulativeInvested,
+      cumulativeValue,
+      cumulativePnl,
+      byType,
+    };
+  }, [user.investments]);
+
+  const investmentTrendOption = useMemo(() => ({
+    backgroundColor: "transparent",
+    grid: { left: 16, right: 18, top: 38, bottom: 28, containLabel: true },
+    legend: { top: 0, textStyle: { color: "#aab5c7", fontSize: 11 } },
+    tooltip: {
+      trigger: "axis",
+      confine: true,
+      backgroundColor: "#0f172a",
+      borderColor: "rgba(34, 211, 238, 0.28)",
+      textStyle: { color: "#e6edf7", fontSize: 11 },
+      formatter: (params: unknown) => {
+        const list = (Array.isArray(params) ? params : []) as { dataIndex?: number; axisValue?: string }[];
+        const idx = list[0]?.dataIndex ?? 0;
+        const label = list[0]?.axisValue ?? "";
+        const inv = investmentSummary.cumulativeInvested[idx] ?? 0;
+        const val = investmentSummary.cumulativeValue[idx] ?? 0;
+        const pnl = investmentSummary.cumulativePnl[idx] ?? 0;
+        const pnlColor = pnl >= 0 ? "#34d399" : "#fb7185";
+        return `<strong>${label}</strong><br/>Cumulative invested: <b>${formatMoney(inv, user.currency)}</b><br/>Cumulative value: <b>${formatMoney(val, user.currency)}</b><br/>Net P&amp;L: <b style="color:${pnlColor}">${pnl >= 0 ? "+" : ""}${formatMoney(pnl, user.currency)}</b>`;
+      },
+    },
+    xAxis: {
+      type: "category",
+      boundaryGap: false,
+      data: investmentSummary.trendDates,
+      axisLabel: { color: "#8795a9", fontSize: 10, hideOverlap: true },
+      axisLine: { lineStyle: { color: "rgba(148, 163, 184, 0.2)" } },
+      axisTick: { show: false },
+    },
+    yAxis: {
+      type: "value",
+      axisLabel: { color: "#8795a9", fontSize: 10, formatter: (value: number) => formatChartMoney(value, user.currency) },
+      splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } },
+    },
+    series: [
+      {
+        name: "Cumulative invested",
+        type: "line",
+        smooth: true,
+        symbolSize: 6,
+        data: investmentSummary.cumulativeInvested,
+        lineStyle: { color: "#60a5fa", width: 2.5 },
+        itemStyle: { color: "#60a5fa" },
+        areaStyle: { color: "rgba(96, 165, 250, 0.12)" },
+      },
+      {
+        name: "Cumulative value",
+        type: "line",
+        smooth: true,
+        symbolSize: 6,
+        data: investmentSummary.cumulativeValue,
+        lineStyle: { color: investmentSummary.totalPnl >= 0 ? "#34d399" : "#fb7185", width: 2.5 },
+        itemStyle: { color: investmentSummary.totalPnl >= 0 ? "#34d399" : "#fb7185" },
+        areaStyle: { color: investmentSummary.totalPnl >= 0 ? "rgba(52, 211, 153, 0.12)" : "rgba(251, 113, 133, 0.12)" },
+      },
+    ],
+  }), [investmentSummary, user.currency]);
+
+  const investmentBreakdownOption = useMemo(() => ({
+    backgroundColor: "transparent",
+    grid: { left: 12, right: 24, top: 14, bottom: 18, containLabel: true },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      confine: true,
+      backgroundColor: "#0f172a",
+      borderColor: "rgba(34, 211, 238, 0.28)",
+      textStyle: { color: "#e6edf7", fontSize: 11 },
+      formatter: (params: unknown) => {
+        const list = (Array.isArray(params) ? params : []) as { dataIndex?: number }[];
+        const row = investmentSummary.byType[list[0]?.dataIndex ?? 0];
+        if (!row) return "";
+        const pnlColor = row.pnl >= 0 ? "#34d399" : "#fb7185";
+        return `<strong>${row.label}</strong> (${row.count})<br/>Invested: <b>${formatMoney(row.invested, user.currency)}</b><br/>Value: <b>${formatMoney(row.value, user.currency)}</b><br/>P&amp;L: <b style="color:${pnlColor}">${row.pnl >= 0 ? "+" : ""}${formatMoney(row.pnl, user.currency)}</b>`;
+      },
+    },
+    xAxis: {
+      type: "value",
+      axisLabel: { color: "#8795a9", fontSize: 10, formatter: (value: number) => formatChartMoney(value, user.currency) },
+      splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } },
+    },
+    yAxis: {
+      type: "category",
+      inverse: true,
+      data: investmentSummary.byType.map((row) => row.label),
+      axisLabel: { color: "#cbd5e1", fontSize: 11 },
+      axisLine: { show: false },
+      axisTick: { show: false },
+    },
+    series: [
+      {
+        name: "Value",
+        type: "bar",
+        barMaxWidth: 22,
+        data: investmentSummary.byType.map((row) => ({
+          value: Number(row.value.toFixed(2)),
+          itemStyle: { color: row.color, borderRadius: [0, 6, 6, 0] },
+        })),
+      },
+    ],
+  }), [investmentSummary, user.currency]);
   useEffect(() => {
     const refreshLocalDay = () => {
       const now = new Date();
@@ -129,8 +370,8 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           return point ? `${dailyPnlVolatilityDate(point.date)}<br/>${point.direction === "up" ? "P&L up" : point.direction === "down" ? "P&L down" : "Unchanged"}: ${point.percent.toFixed(2)}%` : "";
         },
       },
-      xAxis: { type: "category", data: points.map((point) => point.date), boundaryGap: true, axisLabel: { color: "#7f8799", fontSize: 9, formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-      yAxis: { type: "value", min: 0, axisLabel: { color: "#7f8799", fontSize: 9, formatter: (value: number) => `${value}%` }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+      xAxis: { type: "category", data: points.map((point) => point.date), boundaryGap: true, axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
+      yAxis: { type: "value", min: 0, axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: number) => `${value}%` }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
       series: [{
         name: "Daily P&L volatility",
         type: "bar",
@@ -219,9 +460,9 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         return date ? `<strong>${dailyPnlVolatilityDate(date)}</strong><br/>${points.map((point) => `${point.seriesName}: ${formatMoney(Number(point.value ?? 0), user.currency)}`).join("<br/>")}` : "";
       },
     },
-    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 9 } },
-    xAxis: { type: "category", data: dailyTradeVolumeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 9, interval: Math.max(0, Math.ceil(dailyTradeVolumeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 9, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 7 } },
+    xAxis: { type: "category", data: dailyTradeVolumeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 7, interval: Math.max(0, Math.ceil(dailyTradeVolumeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
+    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
     series: [
       { name: "Transaction volume", type: "bar", barMaxWidth: 16, itemStyle: { color: "#4d8dff", borderRadius: [3, 3, 0, 0] }, data: dailyTradeVolumeRows.map((row) => row.total) },
     ],
@@ -250,9 +491,9 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         return date ? `<strong>${dailyPnlVolatilityDate(date)}</strong><br/>${points.map((point) => `${point.seriesName}: ${formatMoney(Number(point.value ?? 0), user.currency)}`).join("<br/>")}` : "";
       },
     },
-    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 9 } },
-    xAxis: { type: "category", data: dailyTransactionCostRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 9, interval: Math.max(0, Math.ceil(dailyTransactionCostRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 9, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 7 } },
+    xAxis: { type: "category", data: dailyTransactionCostRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 7, interval: Math.max(0, Math.ceil(dailyTransactionCostRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
+    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
     series: [
       { name: "Transaction costs", type: "bar", barMaxWidth: 16, itemStyle: { color: "#f5a524", borderRadius: [3, 3, 0, 0] }, data: dailyTransactionCostRows.map((row) => row.total) },
     ],
@@ -269,9 +510,9 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         return date ? `<strong>${dailyPnlVolatilityDate(date)}</strong><br/>${points.map((point) => `${point.seriesName}: ${Number(point.value ?? 0)}`).join("<br/>")}` : "";
       },
     },
-    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 9 } },
-    xAxis: { type: "category", data: dailyOutcomeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 9, interval: Math.max(0, Math.ceil(dailyOutcomeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-    yAxis: { type: "value", minInterval: 1, axisLabel: { color: "#7f8799", fontSize: 9 }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 7 } },
+    xAxis: { type: "category", data: dailyOutcomeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 7, interval: Math.max(0, Math.ceil(dailyOutcomeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
+    yAxis: { type: "value", minInterval: 1, axisLabel: { color: "#7f8799", fontSize: 7 }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
     series: [
       { name: "Wins", type: "bar", stack: "outcomes", barMaxWidth: 16, itemStyle: { color: "#22d3a6", borderRadius: [3, 3, 0, 0] }, data: dailyOutcomeRows.map((row) => row.wins) },
       { name: "Losses", type: "bar", stack: "outcomes", barMaxWidth: 16, itemStyle: { color: "#fb5265", borderRadius: [3, 3, 0, 0] }, data: dailyOutcomeRows.map((row) => row.losses) },
@@ -714,7 +955,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
     } },
     xAxis: { type: "value", axisLabel: { color: "#7f8799", formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: "rgba(148,163,184,.08)" } } },
     yAxis: { type: "category", inverse: true, data: investmentAnalysis.openRanked.map((holding) => holding.name), axisLabel: { color: "#aab5c7", width: 90, overflow: "truncate" }, axisLine: { lineStyle: { color: "#303744" } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 82, right: 6, top: 14, bottom: 32, containLabel: false }, xAxis: { axisLabel: { fontSize: 9, hideOverlap: true, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } }, yAxis: { axisLabel: { fontSize: 9, width: 72, margin: 7 } } } }],
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 82, right: 6, top: 14, bottom: 32, containLabel: false }, xAxis: { axisLabel: { fontSize: 7, hideOverlap: true, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } }, yAxis: { axisLabel: { fontSize: 7, width: 72, margin: 7 } } } }],
     series: [{ type: "bar", name: "Unrealized P&L", markLine: { silent: true, symbol: "none", lineStyle: { color: "#718096", type: "dashed" }, data: [{ xAxis: 0 }] }, data: investmentAnalysis.openRanked.map((holding) => ({ value: holding.appreciation, itemStyle: { color: holding.appreciation >= 0 ? "#36d399" : "#ff667d", borderRadius: [0, 4, 4, 0] } })), barMaxWidth: 16 }],
   };
   const allocationOption = {
@@ -725,7 +966,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
       return row ? `${row.type.replaceAll("_", " ")}<br/>Market value: ${formatMoney(row.value, user.currency)} (${row.allocationPct.toFixed(1)}%)<br/>Cost basis: ${formatMoney(row.invested, user.currency)}<br/>Unrealized P&amp;L: ${formatMoney(row.appreciation, user.currency)}<br/>Return on cost: ${row.returnPct.toFixed(2)}%<br/>Holdings: ${row.holdingCount}` : "";
     } },
     legend: { bottom: 0, textStyle: { color: "#aab5c7" } },
-    graphic: [{ type: "text", left: "center", top: "41%", style: { text: formatMoney(investmentAnalysis.marketValue, user.currency), fill: "#edf2f8", fontSize: 17, fontWeight: 700, textAlign: "center" } }],
+    graphic: [{ type: "text", left: "center", top: "41%", style: { text: formatMoney(investmentAnalysis.marketValue, user.currency), fill: "#edf2f8", fontSize: 15, fontWeight: 700, textAlign: "center" } }],
     series: [{ type: "pie", radius: ["48%", "72%"], center: ["50%", "45%"], label: { color: "#cbd5e1", formatter: "{d}%" }, data: investmentAnalysis.byType.map((row) => ({ name: row.type.replaceAll("_", " "), value: row.value })) }],
   };
 
@@ -922,14 +1163,14 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           valueAnimation: true,
           formatter: "{value}%",
           color: "#eef2f8",
-          fontSize: 28,
+          fontSize: 26,
           fontWeight: "bold",
           offsetCenter: [0, "10%"],
         },
         title: {
           offsetCenter: [0, "42%"],
           color: "#7f8799",
-          fontSize: 11,
+          fontSize: 9,
         },
         data: [
           {
@@ -950,7 +1191,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
     } },
     xAxis: { type: "category", boundaryGap: false, data: cumulativeRows.map((row) => row.key), axisLabel: { color: "#7f8799", hideOverlap: true, interval: "auto" }, axisLine: { lineStyle: { color: "#303744" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
     yAxis: { type: "value", axisLabel: { color: "#7f8799", formatter: (value: number) => formatMoney(value, user.currency) }, axisLine: { lineStyle: { color: "#303744" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 10, right: 10, top: 18, bottom: 42, containLabel: true }, xAxis: { axisLabel: { fontSize: 9, hideOverlap: true, interval: "auto", margin: 8 } }, yAxis: { axisLabel: { fontSize: 9, margin: 6 } } } }],
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 10, right: 10, top: 18, bottom: 42, containLabel: true }, xAxis: { axisLabel: { fontSize: 7, hideOverlap: true, interval: "auto", margin: 8 } }, yAxis: { axisLabel: { fontSize: 7, margin: 6 } } } }],
     series: [{ name: "Cumulative P&L", type: "line", smooth: true, showSymbol: false, data: cumulativeRows.map((row) => row.cumulative), lineStyle: { color: "#4d8dff", width: 3 }, areaStyle: { color: "rgba(77,141,255,0.12)" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#687386", type: "dashed" }, data: [{ yAxis: 0 }] } }],
   };
   const drawdownOption = {
@@ -965,12 +1206,12 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
     } },
     xAxis: { type: "category", data: drawdownRows.map((row) => row.date), axisLabel: { color: "#7f8799", interval: Math.max(0, Math.ceil(drawdownRows.length / 10) - 1), hideOverlap: true }, axisLine: { lineStyle: { color: "#303744" } } },
     yAxis: { type: "value", max: 0, axisLabel: { color: "#7f8799", formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 42, right: 2, top: 12, bottom: 34, containLabel: false }, xAxis: { axisLabel: { fontSize: 9, margin: 6, hideOverlap: true, formatter: (value: string) => value.slice(5) } }, yAxis: { axisLabel: { fontSize: 9, margin: 4, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(Math.abs(value)) } } } }],
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 42, right: 2, top: 12, bottom: 34, containLabel: false }, xAxis: { axisLabel: { fontSize: 7, margin: 6, hideOverlap: true, formatter: (value: string) => value.slice(5) } }, yAxis: { axisLabel: { fontSize: 7, margin: 4, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(Math.abs(value)) } } } }],
     series: [{ name: "Peak-to-trough drawdown", type: "line", step: "end", showSymbol: false, data: drawdownRows.map((row) => ({ value: row.drawdown, drawdownPct: row.drawdownPct, cumulative: row.cumulative, peak: row.peak })), lineStyle: { color: "#ff667d", width: 2 }, areaStyle: { color: "rgba(255,102,125,.12)" } }],
   };
   const weekdayOption = {
     backgroundColor: "transparent", grid: { left: 12, right: 12, top: 42, bottom: 42, containLabel: true },
-    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow", shadowStyle: { color: "rgba(148, 163, 184, .07)" } }, backgroundColor: "#111722", borderColor: "rgba(148, 163, 184, .22)", borderWidth: 1, textStyle: { color: "#e6edf7", fontSize: 13 }, formatter: (params: unknown) => {
+    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow", shadowStyle: { color: "rgba(148, 163, 184, .07)" } }, backgroundColor: "#111722", borderColor: "rgba(148, 163, 184, .22)", borderWidth: 1, textStyle: { color: "#e6edf7", fontSize: 11 }, formatter: (params: unknown) => {
       const points = (Array.isArray(params) ? params : []) as { axisValue?: string; seriesName?: string; value?: number }[];
       if (!points.length) return "";
       const row = weekdayRows.find((weekday) => weekday.name.slice(0, 3) === points[0].axisValue);
@@ -978,10 +1219,10 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         ? `<strong>${row.name}</strong><br/>Total trades: ${row.count}<br/>Winning trades: ${row.winningTrades}<br/>Losing trades: ${row.losingTrades}<br/>Active dates: ${row.activeSessions}<br/>Average trades per active date: ${row.activeSessions ? (row.count / row.activeSessions).toFixed(1) : "0.0"}`
         : `<strong>${row.name}</strong><br/>Gross profit: ${formatMoney(row.profit, user.currency)}<br/>Gross loss: ${formatMoney(-row.loss, user.currency)}<br/>Net P&amp;L after recorded costs: ${formatMoney(row.net, user.currency)}<br/>Trades: ${row.count} across ${row.activeSessions} active dates<br/>Average net per active date: ${formatMoney(row.averageDailyNet, user.currency)}<br/>Median net per active date: ${formatMoney(row.medianDailyNet, user.currency)}` : "";
     } },
-    legend: { top: 4, itemWidth: 11, itemHeight: 11, itemGap: 22, textStyle: { color: "#aab5c7", fontSize: 14, fontFamily: "Roboto, Segoe UI, Arial, sans-serif" } },
-    xAxis: { type: "category", data: weekdayRows.map((row) => row.name.slice(0, 3)), axisLabel: { color: "#a0aec0", fontSize: 14, fontFamily: "Roboto, Segoe UI, Arial, sans-serif", margin: 15 }, axisTick: { show: false }, axisLine: { lineStyle: { color: "rgba(148, 163, 184, .22)" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    yAxis: { type: "value", min: weekdayChartMode === "volume" ? 0 : undefined, axisLabel: { color: "#a0aec0", fontSize: 13, fontFamily: "Roboto, Segoe UI, Arial, sans-serif", margin: 13, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : formatMoney(value, user.currency) }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 42, bottom: 34, containLabel: false }, legend: { left: "center", itemGap: 10, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } }, xAxis: { axisLabel: { fontSize: 11, margin: 8 } }, yAxis: { axisLabel: { fontSize: 9, margin: 4, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } } } }],
+    legend: { top: 4, itemWidth: 11, itemHeight: 11, itemGap: 22, textStyle: { color: "#aab5c7", fontSize: 12, fontFamily: "Roboto, Segoe UI, Arial, sans-serif" } },
+    xAxis: { type: "category", data: weekdayRows.map((row) => row.name.slice(0, 3)), axisLabel: { color: "#a0aec0", fontSize: 12, fontFamily: "Roboto, Segoe UI, Arial, sans-serif", margin: 15 }, axisTick: { show: false }, axisLine: { lineStyle: { color: "rgba(148, 163, 184, .22)" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
+    yAxis: { type: "value", min: weekdayChartMode === "volume" ? 0 : undefined, axisLabel: { color: "#a0aec0", fontSize: 11, fontFamily: "Roboto, Segoe UI, Arial, sans-serif", margin: 13, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : formatMoney(value, user.currency) }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 42, bottom: 34, containLabel: false }, legend: { left: "center", itemGap: 10, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 8 } }, xAxis: { axisLabel: { fontSize: 9, margin: 8 } }, yAxis: { axisLabel: { fontSize: 7, margin: 4, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } } } }],
     series: weekdayChartMode === "volume"
       ? [{ name: "Winning trades", type: "bar", stack: "trades", barMaxWidth: 30, data: weekdayRows.map((row) => row.winningTrades), itemStyle: { color: "#36d399", borderRadius: [4, 4, 0, 0] } }, { name: "Losing trades", type: "bar", stack: "trades", barMaxWidth: 30, data: weekdayRows.map((row) => row.losingTrades), itemStyle: { color: "#ff6478", borderRadius: [4, 4, 0, 0] } }]
       : [{ name: "Gross profit", type: "bar", barMaxWidth: 26, data: weekdayRows.map((row) => row.profit), itemStyle: { color: "#36d399", borderRadius: [4, 4, 0, 0] } }, { name: "Gross loss", type: "bar", barMaxWidth: 26, data: weekdayRows.map((row) => -row.loss), itemStyle: { color: "#ff6478", borderRadius: [0, 0, 4, 4] } }, { name: "Net P&L", type: "line", data: weekdayRows.map((row) => row.net), symbol: "circle", symbolSize: 7, showSymbol: true, itemStyle: { color: "#4d8dff", borderColor: "#dbeafe", borderWidth: 1.5 }, lineStyle: { color: "#4d8dff", width: 2.5 }, z: 3 }],
@@ -1068,6 +1309,30 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         ].map(([label, value, help, positive]) => <article className="analytics-kpi-card" key={String(label)} title={String(help)}>
           <span>{label}</span><strong className={String(label) === "Average trades per month" ? "neutral" : positive ? "positive" : "negative"}>{value}</strong><small>{help}</small>
         </article>)}
+        <article
+          className="analytics-kpi-card analytics-investment-kpi-card"
+          role="button"
+          tabIndex={0}
+          aria-label="Open investment trend graph"
+          title="Click to view investment trend and asset breakdown"
+          onClick={() => setShowInvestmentTrend(true)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setShowInvestmentTrend(true);
+            }
+          }}
+        >
+          <span>Investments <ArrowUpRight size={13} aria-hidden="true" /></span>
+          <strong className={investmentSummary.count === 0 ? "neutral" : investmentSummary.totalPnl >= 0 ? "positive" : "negative"}>
+            {investmentSummary.count === 0 ? "—" : formatMoney(investmentSummary.portfolioValue || investmentSummary.totalValue, user.currency)}
+          </strong>
+          <small>
+            {investmentSummary.count === 0
+              ? "No investments recorded yet · Click to view chart"
+              : `${investmentSummary.count} holdings (${investmentSummary.openCount} open) · ${investmentSummary.totalPnl >= 0 ? "+" : ""}${formatMoney(investmentSummary.totalPnl, user.currency)} P&L · Click for trend`}
+          </small>
+        </article>
       </section>
 
       <ChartPanel className="analytics-trade-volume-chart" title="Monthly trade volume" subtitle={`Recorded trades by calendar month · ${transactionCount} matching trades in the current analytics range`}>
@@ -1082,7 +1347,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           legend: { top: 0, textStyle: { color: "#aab5c7" } },
           xAxis: { type: "category", data: monthlyTradeActivity.rows.map((row) => row.month), axisLabel: { color: "#8795a9", hideOverlap: true }, axisTick: { show: false }, axisLine: { lineStyle: { color: "rgba(148, 163, 184, .2)" } } },
           yAxis: { type: "value", min: 0, minInterval: 1, axisLabel: { color: "#8795a9", formatter: (value: number) => `${value}` }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
-          media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 38, bottom: 32, containLabel: false }, legend: { top: 0, left: "center", itemWidth: 10, itemHeight: 10, itemGap: 7, textStyle: { fontSize: 9 } }, xAxis: { axisLabel: { fontSize: 9, rotate: 0, hideOverlap: true, margin: 7 } }, yAxis: { axisLabel: { fontSize: 9, margin: 4 } } } }],
+          media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 38, bottom: 32, containLabel: false }, legend: { top: 0, left: "center", itemWidth: 10, itemHeight: 10, itemGap: 7, textStyle: { fontSize: 7 } }, xAxis: { axisLabel: { fontSize: 7, rotate: 0, hideOverlap: true, margin: 7 } }, yAxis: { axisLabel: { fontSize: 7, margin: 4 } } } }],
           series: [
             { name: "Winning trades", type: "bar", stack: "volume", barMaxWidth: 28, data: monthlyTradeActivity.rows.map((row) => row.wins), itemStyle: { color: "#36d399", borderRadius: [4, 4, 0, 0] } },
             { name: "Losing trades", type: "bar", stack: "volume", barMaxWidth: 28, data: monthlyTradeActivity.rows.map((row) => row.losses), itemStyle: { color: "#ff6478", borderRadius: [4, 4, 0, 0] } },
@@ -1166,7 +1431,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                   borderRadius: 6,
                   backgroundColor: "var(--bg-tertiary)",
                   color: "var(--text-primary)",
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: 600,
                 }}
               />
@@ -1221,7 +1486,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                 borderRadius: "4px",
                 color: isCostLocked ? "#ef4444" : "#3b82f6",
                 cursor: "pointer",
-                fontSize: "11px",
+                fontSize: "9px",
                 fontWeight: 600,
               }}
               title={isCostLocked ? "Click to unlock cost" : "Click to lock cost"}
@@ -1268,12 +1533,19 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
       </div>
 
       <div className="stats-grid analytics-insight-grid">
-        <div className="stat-card stat-card-tall">
+        <div
+          className="stat-card stat-card-tall analytics-clickable-chart-card"
+          role="button"
+          tabIndex={0}
+          aria-label="Open Win-loss rhythm graph"
+          onClick={() => setExpandedDetailCard("rhythm")}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedDetailCard("rhythm"); } }}
+        >
           <div className="stat-card-top">
             <div className="stat-icon">
               <Activity size={19} />
             </div>
-            <span>Win-loss rhythm</span>
+            <span>Win-loss rhythm <Maximize2 size={12} className="analytics-card-expand-icon" aria-hidden="true" /></span>
           </div>
           <div className="analytics-summary stat-card-tall-content">
             <div className="snapshot-item" style={{ padding: "10px 12px" }}>
@@ -1300,10 +1572,18 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
             : <div className="analytics-volatility-unavailable">Record trades to see the daily win-loss chart.</div>}
         </div>
 
-        <div className="stat-card stat-card-tall" title="Daily P&L volatility = absolute daily net P&L movement divided by the absolute previous recorded P&L close, multiplied by 100. Zero previous closes are skipped.">
+        <div
+          className="stat-card stat-card-tall analytics-clickable-chart-card"
+          role="button"
+          tabIndex={0}
+          aria-label="Open Daily P&L Volatility graph"
+          title="Daily P&L volatility = absolute daily net P&L movement divided by the absolute previous recorded P&L close, multiplied by 100. Zero previous closes are skipped."
+          onClick={() => setExpandedDetailCard("volatility")}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedDetailCard("volatility"); } }}
+        >
           <div className="stat-card-top">
             <div className="stat-icon"><Activity size={19} /></div>
-            <span>Daily P&amp;L Volatility</span>
+            <span>Daily P&amp;L Volatility <Maximize2 size={12} className="analytics-card-expand-icon" aria-hidden="true" /></span>
           </div>
           <div className={`stat-value ${currentDailyPnlVolatility?.direction === "up" ? "positive" : currentDailyPnlVolatility?.direction === "down" ? "negative" : ""}`}>
             {currentDailyPnlVolatility ? `${currentDailyPnlVolatility.percent.toFixed(2)}%` : "—"}
@@ -1325,10 +1605,18 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
             ? <EChartsChart option={dailyVolatilityChartOption} style={{ height: 150, marginTop: 10, width: "100%" }} notMerge lazyUpdate />
             : <div className="analytics-volatility-unavailable">Daily P&amp;L movement history will appear here as valid closing observations are recorded.</div>}
         </div>
-        <div className="stat-card stat-card-tall" title="Sized trades use entry plus exit price times quantity. Unsized trades use twice the day's combined gross profit and loss.">
+        <div
+          className="stat-card stat-card-tall analytics-clickable-chart-card"
+          role="button"
+          tabIndex={0}
+          aria-label="Open Volume of trades graph"
+          title="Sized trades use entry plus exit price times quantity. Unsized trades use twice the day's combined gross profit and loss."
+          onClick={() => setExpandedDetailCard("volume")}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedDetailCard("volume"); } }}
+        >
           <div className="stat-card-top">
             <div className="stat-icon"><BarChart3 size={19} /></div>
-            <span>Volume of trades</span>
+            <span>Volume of trades <Maximize2 size={12} className="analytics-card-expand-icon" aria-hidden="true" /></span>
           </div>
           <div className="stat-value">{formatMoney(tradeVolumeSummary.total, user.currency ?? "INR")}</div>
           <div className="stat-trend">Lifetime transaction volume by active day</div>
@@ -1336,10 +1624,17 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
             ? <EChartsChart option={dailyTradeVolumeOption} style={{ height: 220, minHeight: 220, flex: "1 1 220px", marginTop: 8, width: "100%" }} notMerge lazyUpdate />
             : <div className="analytics-volatility-unavailable">No dated transactions to calculate volume yet.</div>}
         </div>
-        <div className="stat-card stat-card-tall">
+        <div
+          className="stat-card stat-card-tall analytics-clickable-chart-card"
+          role="button"
+          tabIndex={0}
+          aria-label="Open Transaction costs graph"
+          onClick={() => setExpandedDetailCard("costs")}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedDetailCard("costs"); } }}
+        >
           <div className="stat-card-top">
             <div className="stat-icon"><DollarSign size={19} /></div>
-            <span>Transaction costs</span>
+            <span>Transaction costs <Maximize2 size={12} className="analytics-card-expand-icon" aria-hidden="true" /></span>
           </div>
           <div className="stat-value">{formatMoney(transactionCosts, user.currency ?? "INR")}</div>
           <div className="stat-trend">Recorded costs by active day · selected filters</div>
@@ -1350,27 +1645,46 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
       </div>
 
       <div className="charts-two-column">
-        <ChartPanel
-          title="Monthly movement"
-          subtitle="Profit and loss by month"
+        <div
+          className="analytics-clickable-chart-card analytics-clickable-panel"
+          role="button"
+          tabIndex={0}
+          aria-label="Open Monthly movement trend and bar charts"
+          onClick={() => setExpandedDetailCard("monthly")}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedDetailCard("monthly"); } }}
         >
-          {monthlyData.length > 0 ? (
-            <HighchartsChart
-              highcharts={Highcharts}
-              options={activityOptions}
-            />
-          ) : (
-            <div className="empty-mini-state">
-              Add a few transactions to see monthly movement here.
-            </div>
-          )}
-        </ChartPanel>
+          <ChartPanel
+            title="Monthly movement"
+            subtitle="Profit and loss by month · Click for trend & bar charts"
+            action={<span className="analytics-panel-expand-pill"><Maximize2 size={12} /> Expand</span>}
+          >
+            {monthlyData.length > 0 ? (
+              <HighchartsChart
+                highcharts={Highcharts}
+                options={activityOptions}
+              />
+            ) : (
+              <div className="empty-mini-state">
+                Add a few transactions to see monthly movement here.
+              </div>
+            )}
+          </ChartPanel>
+        </div>
 
-        <ChartPanel
-          className="analytics-financial-health"
-          title="Financial health"
-          subtitle="How consistently your net result finishes positive across active days"
+        <div
+          className="analytics-clickable-chart-card analytics-clickable-panel"
+          role="button"
+          tabIndex={0}
+          aria-label="Open Financial health trend and bar charts"
+          onClick={() => setExpandedDetailCard("health")}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedDetailCard("health"); } }}
         >
+          <ChartPanel
+            className="analytics-financial-health"
+            title="Financial health"
+            subtitle="How consistently your net result finishes positive across active days · Click for charts"
+            action={<span className="analytics-panel-expand-pill"><Maximize2 size={12} /> Expand</span>}
+          >
           <div className="financial-health-main">
             <div className="financial-health-gauge">
               <EChartsChart option={healthOption} style={{ height: 250, width: "100%" }} notMerge lazyUpdate />
@@ -1407,7 +1721,8 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
             <span>Flat days <b>{flatDays.length}</b></span>
             <span>Daily total uses net results after recorded costs</span>
           </div>
-        </ChartPanel>
+          </ChartPanel>
+        </div>
         <section className={`analytics-weekday-outlook ${weekdayOutlook.status}`} aria-label={weekdayOutlookIsToday ? "Today's weekday outlook" : "Next trading day reminder"}>
           <div className="analytics-weekday-outlook-icon"><BellRing size={19} /></div>
           <div className="analytics-weekday-outlook-copy"><span className="eyebrow">{weekdayOutlookIsToday ? "TODAY'S OUTLOOK" : "NEXT TRADING DAY"} · {weekdayOutlook.dayName.toUpperCase()}</span><h2>{weekdayOutlook.status === "strong" ? `${weekdayOutlook.dayName} has been a stronger day in your history` : weekdayOutlook.status === "caution" ? `A discipline reminder for ${weekdayOutlook.dayName}` : `Your ${weekdayOutlook.dayName} outlook`}</h2><p>{weekdayOutlook.message}</p></div>
@@ -1512,6 +1827,372 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           })}</div>
         </ChartPanel>
       </div>
+      {expandedDetailCard && <div className="analytics-weekday-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedDetailCard(null); }}>
+        <section className="analytics-weekday-dialog analytics-investment-dialog" role="dialog" aria-modal="true" aria-labelledby="analytics-detail-dialog-title">
+          <header>
+            <div>
+              <span className="eyebrow">
+                {expandedDetailCard === "rhythm"
+                  ? "WIN-LOSS RHYTHM"
+                  : expandedDetailCard === "volatility"
+                    ? "DAILY P&L VOLATILITY"
+                    : expandedDetailCard === "volume"
+                      ? "VOLUME OF TRADES"
+                      : expandedDetailCard === "costs"
+                        ? "TRANSACTION COSTS"
+                        : expandedDetailCard === "monthly"
+                          ? "MONTHLY MOVEMENT"
+                          : "FINANCIAL HEALTH"}
+              </span>
+              <h2 id="analytics-detail-dialog-title">
+                {expandedDetailCard === "rhythm"
+                  ? "Daily win and loss counts"
+                  : expandedDetailCard === "volatility"
+                    ? "Daily P&L volatility history"
+                    : expandedDetailCard === "volume"
+                      ? "Daily trade volume"
+                      : expandedDetailCard === "costs"
+                        ? "Daily transaction costs"
+                        : expandedDetailCard === "monthly"
+                          ? "Monthly profit & loss movement"
+                          : "Financial health & daily consistency"}
+              </h2>
+              <p>
+                {expandedDetailCard === "rhythm"
+                  ? `Latest ${dailyOutcomeRows.length} active days · streak averages and daily outcome distribution`
+                  : expandedDetailCard === "volatility"
+                    ? `${dailyPnlVolatilityPoints.length} daily readings · based on saved daily P&L closes`
+                    : expandedDetailCard === "volume"
+                      ? `${dailyTradeVolumeRows.length} active days · lifetime transaction volume`
+                      : expandedDetailCard === "costs"
+                        ? `${dailyTransactionCostRows.length} active days · recorded costs in selected filters`
+                        : expandedDetailCard === "monthly"
+                          ? `${monthlyData.length} calendar months · monthly net trend and profit/loss comparison`
+                          : `${dailyFinancialRows.length} active days · ${profitableDays.length} positive vs ${losingDays.length} negative days`}
+              </p>
+            </div>
+            <button type="button" aria-label="Close expanded chart dialog" onClick={() => setExpandedDetailCard(null)}>×</button>
+          </header>
+          <div className="analytics-investment-dialog-body">
+            <div className="analytics-detail-view-toggle" role="group" aria-label="Chart display mode">
+              <button type="button" className={detailChartView === "both" ? "active" : ""} onClick={() => setDetailChartView("both")}>Both (Trend &amp; Bar)</button>
+              <button type="button" className={detailChartView === "trend" ? "active" : ""} onClick={() => setDetailChartView("trend")}>Trend chart</button>
+              <button type="button" className={detailChartView === "bar" ? "active" : ""} onClick={() => setDetailChartView("bar")}>Bar chart</button>
+            </div>
+            {expandedDetailCard === "rhythm" && <>
+              <div className="analytics-investment-mini-grid">
+                <div><span>Avg profits before loss</span><strong>{streakSummary.profitBeforeLoss == null ? "—" : streakSummary.profitBeforeLoss.toFixed(1)}</strong></div>
+                <div><span>Avg losses before profit</span><strong>{streakSummary.lossBeforeProfit == null ? "—" : streakSummary.lossBeforeProfit.toFixed(1)}</strong></div>
+                <div><span>Active days shown</span><strong>{dailyOutcomeRows.length}</strong></div>
+                <div><span>Total wins / losses</span><strong>{dailyOutcomeRows.reduce((s, r) => s + r.wins, 0)} / {dailyOutcomeRows.reduce((s, r) => s + r.losses, 0)}</strong></div>
+              </div>
+              {detailChartView !== "bar" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Rolling win-rate trend (%)</h3>
+                  <p>Cumulative win percentage across latest active days</p>
+                  {dailyOutcomeRows.length ? (() => {
+                    let cumWins = 0;
+                    let cumTotal = 0;
+                    const labels = dailyOutcomeRows.map((r) => r.date.slice(5));
+                    const winRates = dailyOutcomeRows.map((r) => {
+                      cumWins += r.wins;
+                      cumTotal += r.wins + r.losses;
+                      return cumTotal ? Number(((cumWins / cumTotal) * 100).toFixed(1)) : 0;
+                    });
+                    return <EChartsChart option={{
+                      backgroundColor: "transparent",
+                      grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => `${v}%` },
+                      dataZoom: [{ type: "inside" }],
+                      xAxis: { type: "category", boundaryGap: false, data: labels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                      yAxis: { type: "value", min: 0, max: 100, axisLabel: { color: "#8795a9", fontSize: 10, formatter: "{value}%" }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                      series: [{ name: "Win rate", type: "line", smooth: true, symbolSize: 5, data: winRates, lineStyle: { color: "#00e5a0", width: 2.5 }, itemStyle: { color: "#00e5a0" }, areaStyle: { color: "rgba(0, 229, 160, 0.14)" } }],
+                    }} style={{ height: detailChartView === "both" ? 240 : 340, width: "100%" }} notMerge lazyUpdate />;
+                  })() : <p className="analytics-weekday-dialog-empty">Record trades to see the win-rate trend.</p>}
+                </div>
+              )}
+              {detailChartView !== "trend" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Daily wins &amp; losses (bar chart)</h3>
+                  <p>Stacked count of winning and losing trades per active day</p>
+                  {dailyOutcomeRows.length
+                    ? <EChartsChart option={{ ...dailyOutcomeOption, dataZoom: [{ type: "inside" }] }} style={{ height: detailChartView === "both" ? 250 : 350, width: "100%" }} notMerge lazyUpdate />
+                    : <p className="analytics-weekday-dialog-empty">Record trades to see the daily win-loss chart.</p>}
+                </div>
+              )}
+            </>}
+            {expandedDetailCard === "volatility" && <>
+              <div className="analytics-investment-mini-grid">
+                <div><span>Latest volatility</span><strong className={currentDailyPnlVolatility?.direction === "up" ? "positive" : currentDailyPnlVolatility?.direction === "down" ? "negative" : ""}>{currentDailyPnlVolatility ? `${currentDailyPnlVolatility.percent.toFixed(2)}%` : "—"}</strong></div>
+                <div><span>Previous P&amp;L close</span><strong>{currentDailyPnlVolatility ? formatPreciseMoney(currentDailyPnlVolatility.previousClose, user.currency ?? "INR") : "—"}</strong></div>
+                <div><span>Current P&amp;L close</span><strong>{currentDailyPnlVolatility ? formatPreciseMoney(currentDailyPnlVolatility.currentClose, user.currency ?? "INR") : "—"}</strong></div>
+                <div><span>Absolute movement</span><strong>{currentDailyPnlVolatility ? formatPreciseMoney(currentDailyPnlVolatility.absoluteMovement, user.currency ?? "INR") : "—"}</strong></div>
+              </div>
+              {detailChartView !== "bar" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Daily P&amp;L close trend</h3>
+                  <p>Recorded daily net P&amp;L close curve across observations</p>
+                  {dailyPnlVolatilityPoints.length > 0 ? (
+                    <EChartsChart option={{
+                      backgroundColor: "transparent",
+                      grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                      dataZoom: [{ type: "inside" }],
+                      xAxis: { type: "category", boundaryGap: false, data: dailyPnlVolatilityPoints.map((p) => p.date.slice(5)), axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                      yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                      series: [{ name: "Daily P&L close", type: "line", smooth: true, symbolSize: 5, data: dailyPnlVolatilityPoints.map((p) => Number(p.currentClose.toFixed(2))), lineStyle: { color: "#22d3ee", width: 2.5 }, itemStyle: { color: "#22d3ee" }, areaStyle: { color: "rgba(34, 211, 238, 0.14)" } }],
+                    }} style={{ height: detailChartView === "both" ? 240 : 340, width: "100%" }} notMerge lazyUpdate />
+                  ) : <p className="analytics-weekday-dialog-empty">Daily P&amp;L close trend will appear as observations are recorded.</p>}
+                </div>
+              )}
+              {detailChartView !== "trend" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Daily P&amp;L volatility % (bar chart)</h3>
+                  <p>Percentage movement relative to previous recorded close</p>
+                  {dailyPnlVolatilityPoints.length > 0
+                    ? <EChartsChart option={{ ...dailyVolatilityChartOption, dataZoom: [{ type: "inside" }] }} style={{ height: detailChartView === "both" ? 250 : 350, width: "100%" }} notMerge lazyUpdate />
+                    : <p className="analytics-weekday-dialog-empty">Daily P&amp;L movement history will appear here as valid closing observations are recorded.</p>}
+                </div>
+              )}
+            </>}
+            {expandedDetailCard === "volume" && <>
+              <div className="analytics-investment-mini-grid">
+                <div><span>Lifetime volume</span><strong>{formatMoney(tradeVolumeSummary.total, user.currency ?? "INR")}</strong></div>
+                <div><span>Active days</span><strong>{dailyTradeVolumeRows.length}</strong></div>
+                <div><span>Average daily volume</span><strong>{dailyTradeVolumeRows.length ? formatMoney(tradeVolumeSummary.total / dailyTradeVolumeRows.length, user.currency ?? "INR") : "—"}</strong></div>
+                <div><span>Peak daily volume</span><strong>{dailyTradeVolumeRows.length ? formatMoney(Math.max(...dailyTradeVolumeRows.map((r) => r.total)), user.currency ?? "INR") : "—"}</strong></div>
+              </div>
+              {detailChartView !== "bar" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Cumulative trade volume trend</h3>
+                  <p>Running total transaction volume across active trading days</p>
+                  {dailyTradeVolumeRows.length ? (() => {
+                    let running = 0;
+                    const cumulative = dailyTradeVolumeRows.map((r) => {
+                      running += r.total;
+                      return Number(running.toFixed(2));
+                    });
+                    return <EChartsChart option={{
+                      backgroundColor: "transparent",
+                      grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                      dataZoom: [{ type: "inside" }],
+                      xAxis: { type: "category", boundaryGap: false, data: dailyTradeVolumeRows.map((r) => r.date.slice(5)), axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                      yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                      series: [{ name: "Cumulative volume", type: "line", smooth: true, symbolSize: 5, data: cumulative, lineStyle: { color: "#60a5fa", width: 2.5 }, itemStyle: { color: "#60a5fa" }, areaStyle: { color: "rgba(96, 165, 250, 0.14)" } }],
+                    }} style={{ height: detailChartView === "both" ? 240 : 340, width: "100%" }} notMerge lazyUpdate />;
+                  })() : <p className="analytics-weekday-dialog-empty">No dated transactions to calculate volume trend yet.</p>}
+                </div>
+              )}
+              {detailChartView !== "trend" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Daily trade volume (bar chart)</h3>
+                  <p>Transaction volume per active day</p>
+                  {dailyTradeVolumeRows.length
+                    ? <EChartsChart option={{ ...dailyTradeVolumeOption, dataZoom: [{ type: "inside" }] }} style={{ height: detailChartView === "both" ? 250 : 350, width: "100%" }} notMerge lazyUpdate />
+                    : <p className="analytics-weekday-dialog-empty">No dated transactions to calculate volume yet.</p>}
+                </div>
+              )}
+            </>}
+            {expandedDetailCard === "costs" && <>
+              <div className="analytics-investment-mini-grid">
+                <div><span>Total recorded costs</span><strong>{formatMoney(transactionCosts, user.currency ?? "INR")}</strong></div>
+                <div><span>Active cost days</span><strong>{dailyTransactionCostRows.length}</strong></div>
+                <div><span>Average daily cost</span><strong>{dailyTransactionCostRows.length ? formatMoney(transactionCosts / dailyTransactionCostRows.length, user.currency ?? "INR") : "—"}</strong></div>
+                <div><span>Highest single day</span><strong>{dailyTransactionCostRows.length ? formatMoney(Math.max(...dailyTransactionCostRows.map((r) => r.total)), user.currency ?? "INR") : "—"}</strong></div>
+              </div>
+              {detailChartView !== "bar" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Cumulative transaction costs trend</h3>
+                  <p>Running total of brokerage and charges over active days</p>
+                  {dailyTransactionCostRows.length ? (() => {
+                    let running = 0;
+                    const cumulative = dailyTransactionCostRows.map((r) => {
+                      running += r.total;
+                      return Number(running.toFixed(2));
+                    });
+                    return <EChartsChart option={{
+                      backgroundColor: "transparent",
+                      grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                      dataZoom: [{ type: "inside" }],
+                      xAxis: { type: "category", boundaryGap: false, data: dailyTransactionCostRows.map((r) => r.date.slice(5)), axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                      yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                      series: [{ name: "Cumulative costs", type: "line", smooth: true, symbolSize: 5, data: cumulative, lineStyle: { color: "#f5a524", width: 2.5 }, itemStyle: { color: "#f5a524" }, areaStyle: { color: "rgba(245, 165, 36, 0.14)" } }],
+                    }} style={{ height: detailChartView === "both" ? 240 : 340, width: "100%" }} notMerge lazyUpdate />;
+                  })() : <p className="analytics-weekday-dialog-empty">No recorded costs to plot a trend.</p>}
+                </div>
+              )}
+              {detailChartView !== "trend" && (
+                <div className="analytics-investment-chart-card">
+                  <h3>Daily transaction costs (bar chart)</h3>
+                  <p>Recorded costs per active day</p>
+                  {dailyTransactionCostRows.length
+                    ? <EChartsChart option={{ ...dailyTransactionCostOption, dataZoom: [{ type: "inside" }] }} style={{ height: detailChartView === "both" ? 250 : 350, width: "100%" }} notMerge lazyUpdate />
+                    : <p className="analytics-weekday-dialog-empty">No recorded costs in this filter range.</p>}
+                </div>
+              )}
+            </>}
+            {expandedDetailCard === "monthly" && (() => {
+              const orderedMonths = [...monthlyData].reverse();
+              const totalMonthProfit = orderedMonths.reduce((s, [, v]) => s + v.profit, 0);
+              const totalMonthLoss = orderedMonths.reduce((s, [, v]) => s + v.loss, 0);
+              const netMonthMovement = totalMonthProfit - totalMonthLoss;
+              let cumNet = 0;
+              const monthLabels = orderedMonths.map(([m]) => m);
+              const monthlyNetSeries = orderedMonths.map(([, v]) => Number((v.profit - v.loss).toFixed(2)));
+              const cumulativeNetSeries = monthlyNetSeries.map((n) => {
+                cumNet += n;
+                return Number(cumNet.toFixed(2));
+              });
+              return <>
+                <div className="analytics-investment-mini-grid">
+                  <div><span>Monthly profit</span><strong className="positive">{formatMoney(totalMonthProfit, user.currency ?? "INR")}</strong></div>
+                  <div><span>Monthly loss</span><strong className="negative">{formatMoney(totalMonthLoss, user.currency ?? "INR")}</strong></div>
+                  <div><span>Net movement</span><strong className={netMonthMovement >= 0 ? "positive" : "negative"}>{formatMoney(netMonthMovement, user.currency ?? "INR")}</strong></div>
+                  <div><span>Months tracked</span><strong>{orderedMonths.length}</strong></div>
+                </div>
+                {detailChartView !== "bar" && (
+                  <div className="analytics-investment-chart-card">
+                    <h3>Monthly net &amp; cumulative trend</h3>
+                    <p>Monthly net result alongside running cumulative P&amp;L curve</p>
+                    {orderedMonths.length ? (
+                      <EChartsChart option={{
+                        backgroundColor: "transparent",
+                        grid: { left: 12, right: 16, top: 32, bottom: 24, containLabel: true },
+                        legend: { top: 0, textStyle: { color: "#aab5c7", fontSize: 11 } },
+                        tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                        dataZoom: [{ type: "inside" }],
+                        xAxis: { type: "category", boundaryGap: false, data: monthLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                        yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                        series: [
+                          { name: "Monthly net", type: "line", smooth: true, symbolSize: 5, data: monthlyNetSeries, lineStyle: { color: "#22d3ee", width: 2 }, itemStyle: { color: "#22d3ee" } },
+                          { name: "Cumulative net", type: "line", smooth: true, symbolSize: 5, data: cumulativeNetSeries, lineStyle: { color: "#00e5a0", width: 2.5 }, itemStyle: { color: "#00e5a0" }, areaStyle: { color: "rgba(0, 229, 160, 0.12)" } },
+                        ],
+                      }} style={{ height: detailChartView === "both" ? 240 : 340, width: "100%" }} notMerge lazyUpdate />
+                    ) : <p className="analytics-weekday-dialog-empty">Add transactions to see monthly movement trends.</p>}
+                  </div>
+                )}
+                {detailChartView !== "trend" && (
+                  <div className="analytics-investment-chart-card">
+                    <h3>Monthly profit vs loss (bar chart)</h3>
+                    <p>Side-by-side profit and loss comparison per month</p>
+                    {orderedMonths.length ? (
+                      <EChartsChart option={{
+                        backgroundColor: "transparent",
+                        grid: { left: 12, right: 16, top: 32, bottom: 24, containLabel: true },
+                        legend: { top: 0, textStyle: { color: "#aab5c7", fontSize: 11 } },
+                        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                        dataZoom: [{ type: "inside" }],
+                        xAxis: { type: "category", data: monthLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                        yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                        series: [
+                          { name: "Profit", type: "bar", barMaxWidth: 22, data: orderedMonths.map(([, v]) => Number(v.profit.toFixed(2))), itemStyle: { color: "#00e5a0", borderRadius: [5, 5, 0, 0] } },
+                          { name: "Loss", type: "bar", barMaxWidth: 22, data: orderedMonths.map(([, v]) => Number(v.loss.toFixed(2))), itemStyle: { color: "#ff4d6a", borderRadius: [5, 5, 0, 0] } },
+                        ],
+                      }} style={{ height: detailChartView === "both" ? 250 : 350, width: "100%" }} notMerge lazyUpdate />
+                    ) : <p className="analytics-weekday-dialog-empty">Add transactions to see monthly bars.</p>}
+                  </div>
+                )}
+              </>;
+            })()}
+            {expandedDetailCard === "health" && (() => {
+              let posCount = 0;
+              const sortedDays = [...dailyFinancialRows].sort((a, b) => a.date.localeCompare(b.date));
+              const dayLabels = sortedDays.map((d) => d.date.slice(5));
+              const consistencySeries = sortedDays.map((d, idx) => {
+                if (d.net > 0) posCount += 1;
+                return Number(((posCount / (idx + 1)) * 100).toFixed(1));
+              });
+              const winDayPct = sortedDays.length ? (profitableDays.length / sortedDays.length) * 100 : 0;
+              return <>
+                <div className="analytics-investment-mini-grid">
+                  <div><span>Profitable days</span><strong className={winDayPct >= 50 ? "positive" : "negative"}>{sortedDays.length ? `${winDayPct.toFixed(1)}%` : "—"}</strong></div>
+                  <div><span>Average positive day</span><strong className="positive">{averageGreenDay == null ? "—" : formatMoney(averageGreenDay, user.currency)}</strong></div>
+                  <div><span>Average negative day</span><strong className="negative">{averageRedDay == null ? "—" : formatMoney(averageRedDay, user.currency)}</strong></div>
+                  <div><span>Best / Worst day</span><strong>{bestPnlDay ? formatMoney(bestPnlDay.net, user.currency) : "—"} / {worstPnlDay ? formatMoney(worstPnlDay.net, user.currency) : "—"}</strong></div>
+                </div>
+                {detailChartView !== "bar" && (
+                  <div className="analytics-investment-chart-card">
+                    <h3>Positive-day consistency trend (%)</h3>
+                    <p>Cumulative share of active days finishing net positive</p>
+                    {sortedDays.length ? (
+                      <EChartsChart option={{
+                        backgroundColor: "transparent",
+                        grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
+                        tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => `${v}%` },
+                        dataZoom: [{ type: "inside" }],
+                        xAxis: { type: "category", boundaryGap: false, data: dayLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                        yAxis: { type: "value", min: 0, max: 100, axisLabel: { color: "#8795a9", fontSize: 10, formatter: "{value}%" }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                        series: [{ name: "Consistency", type: "line", smooth: true, symbolSize: 5, data: consistencySeries, lineStyle: { color: "#00e5a0", width: 2.5 }, itemStyle: { color: "#00e5a0" }, areaStyle: { color: "rgba(0, 229, 160, 0.14)" } }],
+                      }} style={{ height: detailChartView === "both" ? 240 : 340, width: "100%" }} notMerge lazyUpdate />
+                    ) : <p className="analytics-weekday-dialog-empty">Record dated trades to see consistency trend.</p>}
+                  </div>
+                )}
+                {detailChartView !== "trend" && (
+                  <div className="analytics-investment-chart-card">
+                    <h3>Daily net P&amp;L distribution (bar chart)</h3>
+                    <p>Net profit or loss per active trading day</p>
+                    {sortedDays.length ? (
+                      <EChartsChart option={{
+                        backgroundColor: "transparent",
+                        grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
+                        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                        dataZoom: [{ type: "inside" }],
+                        xAxis: { type: "category", data: dayLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                        yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+                        series: [{
+                          name: "Daily net",
+                          type: "bar",
+                          barMaxWidth: 18,
+                          data: sortedDays.map((d) => ({
+                            value: Number(d.net.toFixed(2)),
+                            itemStyle: { color: d.net >= 0 ? "#00e5a0" : "#ff4d6a", borderRadius: d.net >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] },
+                          })),
+                        }],
+                      }} style={{ height: detailChartView === "both" ? 250 : 350, width: "100%" }} notMerge lazyUpdate />
+                    ) : <p className="analytics-weekday-dialog-empty">Record dated trades to see daily net bars.</p>}
+                  </div>
+                )}
+              </>;
+            })()}
+          </div>
+        </section>
+      </div>}
+      {showInvestmentTrend && <div className="analytics-weekday-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowInvestmentTrend(false); }}>
+        <section className="analytics-weekday-dialog analytics-investment-dialog" role="dialog" aria-modal="true" aria-labelledby="analytics-investment-dialog-title">
+          <header>
+            <div>
+              <span className="eyebrow">INVESTMENT ANALYTICS</span>
+              <h2 id="analytics-investment-dialog-title">Investment trend &amp; breakdown</h2>
+              <p>{investmentSummary.count} holdings · {investmentSummary.openCount} open · {investmentSummary.closedCount} closed</p>
+            </div>
+            <button type="button" aria-label="Close investment trend dialog" onClick={() => setShowInvestmentTrend(false)}>×</button>
+          </header>
+          {investmentSummary.count === 0 ? (
+            <p className="analytics-weekday-dialog-empty">No investments added yet. Add holdings from the Investment page to see your trend graph.</p>
+          ) : (
+            <div className="analytics-investment-dialog-body">
+              <div className="analytics-investment-mini-grid">
+                <div><span>Total invested</span><strong>{formatMoney(investmentSummary.totalInvested, user.currency)}</strong></div>
+                <div><span>Total value</span><strong>{formatMoney(investmentSummary.totalValue, user.currency)}</strong></div>
+                <div><span>Total P&amp;L</span><strong className={investmentSummary.totalPnl >= 0 ? "positive" : "negative"}>{investmentSummary.totalPnl >= 0 ? "+" : ""}{formatMoney(investmentSummary.totalPnl, user.currency)}</strong></div>
+                <div><span>Overall ROI</span><strong className={investmentSummary.roiPct >= 0 ? "positive" : "negative"}>{investmentSummary.roiPct >= 0 ? "+" : ""}{investmentSummary.roiPct.toFixed(1)}%</strong></div>
+              </div>
+              <div className="analytics-investment-chart-card">
+                <h3>Cumulative investment trend</h3>
+                <p>Invested capital vs portfolio value across recorded dates</p>
+                <EChartsChart option={investmentTrendOption} style={{ height: 280, width: "100%" }} notMerge lazyUpdate />
+              </div>
+              <div className="analytics-investment-chart-card">
+                <h3>Asset class breakdown</h3>
+                <p>Total value and P&amp;L by investment type</p>
+                <EChartsChart option={investmentBreakdownOption} style={{ height: Math.max(180, investmentSummary.byType.length * 42 + 40), width: "100%" }} notMerge lazyUpdate />
+              </div>
+            </div>
+          )}
+        </section>
+      </div>}
       {selectedWeekday && <div className="analytics-weekday-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedWeekday(null); }}>
         <section className="analytics-weekday-dialog" role="dialog" aria-modal="true" aria-labelledby="analytics-weekday-dialog-title">
           <header>

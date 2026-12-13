@@ -1163,7 +1163,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
               borderRadius: 4,
               borderWidth: 1,
               padding: 6,
-              style: { color: "#ffffff", fontSize: "11px", fontWeight: "700" },
+              style: { color: "#ffffff", fontSize: "9px", fontWeight: "700" },
               formatter(value) {
                 return formatMoney(value);
               },
@@ -1324,7 +1324,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
               style: { color: "#ffffff", fontWeight: "700" },
             },
           },
-          style: { color: "#9aa5ba", fontWeight: "600", fontFamily: "Inter, sans-serif", fontSize: "11px" },
+          style: { color: "#9aa5ba", fontWeight: "600", fontFamily: "Inter, sans-serif", fontSize: "9px" },
         },
         buttons: chartRangeOptions.map(({ type, count, label }) => ({
           type,
@@ -1375,7 +1375,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
             snap: false,
         },
         labels: { 
-          style: { color: "#5e6b80", fontSize: "11px", fontFamily: "Inter, sans-serif", fontWeight: "500" },
+          style: { color: "#5e6b80", fontSize: "9px", fontFamily: "Inter, sans-serif", fontWeight: "500" },
           formatter() {
             const date = new Date(Number(this.value));
             return date.toLocaleDateString("en-IN", { month: "short", day: "2-digit" });
@@ -1398,14 +1398,14 @@ const Dashboard = ({ user, onAdd }: Props) => {
             borderRadius: 4,
             borderWidth: 1,
             padding: 6,
-            style: { color: "#ffffff", fontSize: "11px", fontWeight: "700" },
+            style: { color: "#ffffff", fontSize: "9px", fontWeight: "700" },
             formatter(value) {
               return formatMoney(value);
             },
           },
         },
         labels: {
-          style: { color: "#5e6b80", fontSize: "11px", fontFamily: "Inter, sans-serif", fontWeight: "500" },
+          style: { color: "#5e6b80", fontSize: "9px", fontFamily: "Inter, sans-serif", fontWeight: "500" },
           formatter() { return formatMoney(Number(this.value)); },
         },
         // Auto-fit Y axis to actual candle data range
@@ -1442,14 +1442,14 @@ const Dashboard = ({ user, onAdd }: Props) => {
           const changePercent = pointOpen !== 0 ? ((pointClose - pointOpen) / pointOpen * 100).toFixed(1) : "0.0";
           return `
             <div style="background:rgba(8,9,15,0.98);border:1.5px solid rgba(59,130,246,0.4);border-radius:10px;padding:14px 18px;min-width:240px;box-shadow:0 16px 48px rgba(0,0,0,0.6)">
-              <div style="color:#5e6b80;font-size:10px;margin-bottom:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase">${new Date(Number(this.x ?? timestamp)).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
+              <div style="color:#5e6b80;font-size:8px;margin-bottom:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase">${new Date(Number(this.x ?? timestamp)).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
               <div style="display:grid;gap:8px;margin-bottom:10px">
-                <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:11px;font-weight:600">Open</span><span style="color:#e8edf5;font-weight:700;font-size:12px">${formatMoney(pointOpen)}</span></div>
-                <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:11px;font-weight:600">High</span><span style="color:#10b981;font-weight:700;font-size:12px">${formatMoney(pointHigh)}</span></div>
-                <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:11px;font-weight:600">Low</span><span style="color:#ef4444;font-weight:700;font-size:12px">${formatMoney(pointLow)}</span></div>
-                <div style="border-top:1px solid rgba(59,130,246,0.15);padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:11px;font-weight:600">Close</span><span style="color:${changeColor};font-weight:800;font-size:13px">${formatMoney(pointClose)}</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Open</span><span style="color:#e8edf5;font-weight:700;font-size:10px">${formatMoney(pointOpen)}</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">High</span><span style="color:#10b981;font-weight:700;font-size:10px">${formatMoney(pointHigh)}</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Low</span><span style="color:#ef4444;font-weight:700;font-size:10px">${formatMoney(pointLow)}</span></div>
+                <div style="border-top:1px solid rgba(59,130,246,0.15);padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Close</span><span style="color:${changeColor};font-weight:800;font-size:11px">${formatMoney(pointClose)}</span></div>
               </div>
-              <div style="background:rgba(59,130,246,0.08);border-left:2px solid ${changeColor};padding:6px 8px;border-radius:4px;font-size:10px">
+              <div style="background:rgba(59,130,246,0.08);border-left:2px solid ${changeColor};padding:6px 8px;border-radius:4px;font-size:8px">
                 <div style="color:#9aa5ba">Change: <span style="color:${changeColor};font-weight:700">${changeSign}${formatMoney(Math.abs(pointClose - pointOpen))} (${changePercent}%)</span></div>
               </div>
             </div>`;
@@ -1512,8 +1512,8 @@ const Dashboard = ({ user, onAdd }: Props) => {
     },
     responsive: { rules: [{ condition: { maxWidth: 520 }, chartOptions: {
       chart: { spacing: [8, 42, 12, 4], height: 320 },
-      xAxis: { labels: { style: { fontSize: "9px" }, autoRotation: [0] } },
-      yAxis: { labels: { style: { fontSize: "9px" }, x: 0 } },
+      xAxis: { labels: { style: { fontSize: "7px" }, autoRotation: [0] } },
+      yAxis: { labels: { style: { fontSize: "7px" }, x: 0 } },
     } }] },
     title: { text: undefined },
     subtitle: { text: undefined },
@@ -1536,7 +1536,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         dashStyle: "Dash",
       },
       labels: {
-        style: { color: "#5e6b80", fontSize: "11px", fontFamily: "Inter, sans-serif", fontWeight: "500" },
+        style: { color: "#5e6b80", fontSize: "9px", fontFamily: "Inter, sans-serif", fontWeight: "500" },
         formatter() {
           const date = new Date(Number(this.value));
           return date.toLocaleDateString("en-IN", { month: "short", day: "2-digit" });
@@ -1563,14 +1563,14 @@ const Dashboard = ({ user, onAdd }: Props) => {
             borderRadius: 4,
             borderWidth: 1,
             padding: 6,
-            style: { color: "#ffffff", fontSize: "11px", fontWeight: "700" },
+            style: { color: "#ffffff", fontSize: "9px", fontWeight: "700" },
             formatter(value) {
               return formatMoney(value);
             },
           },
         },
       labels: {
-        style: { color: "#5e6b80", fontSize: "12px", fontFamily: "Inter, sans-serif", fontWeight: "600" },
+        style: { color: "#5e6b80", fontSize: "10px", fontFamily: "Inter, sans-serif", fontWeight: "600" },
         formatter() { return formatMoney(Number(this.value)); },
       },
       opposite: true,
@@ -1606,11 +1606,11 @@ const Dashboard = ({ user, onAdd }: Props) => {
         const changeColor = change >= 0 ? "#10b981" : "#ef4444";
         const changeIcon = change >= 0 ? "↑" : "↓";
         return `<div style="background:rgba(8,9,15,0.98);border:2px solid rgba(59,130,246,0.6);border-radius:14px;padding:14px 18px;min-width:200px;box-shadow:0 25px 80px rgba(0,0,0,0.9),inset 0 1px 3px rgba(255,255,255,0.15)">
-          <div style="color:#5e6b80;font-size:11px;margin-bottom:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase">${date}</div>
-          <div style="color:#60a5fa;font-size:20px;font-weight:900;letter-spacing:-0.8px;margin-bottom:10px">${formatMoney(value)}</div>
+          <div style="color:#5e6b80;font-size:9px;margin-bottom:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase">${date}</div>
+          <div style="color:#60a5fa;font-size:18px;font-weight:900;letter-spacing:-0.8px;margin-bottom:10px">${formatMoney(value)}</div>
           <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:${changeColor}18;border-radius:10px;border:1.5px solid ${changeColor}40">
-            <span style="font-size:16px;color:${changeColor};font-weight:800">${changeIcon}</span>
-            <span style="color:${changeColor};font-weight:700;font-size:12px">${formatMoney(Math.abs(change))} (${changePercent}%)</span>
+            <span style="font-size:14px;color:${changeColor};font-weight:800">${changeIcon}</span>
+            <span style="color:${changeColor};font-weight:700;font-size:10px">${formatMoney(Math.abs(change))} (${changePercent}%)</span>
           </div>
         </div>`;
       },
@@ -1710,7 +1710,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       top: "bottom",
       icon: "circle",
       itemGap: 28,
-      textStyle: { color: "#9aa5ba", fontFamily: "Inter, sans-serif", fontSize: 13, fontWeight: 700 },
+      textStyle: { color: "#9aa5ba", fontFamily: "Inter, sans-serif", fontSize: 11, fontWeight: 700 },
       backgroundColor: "transparent",
       borderColor: "transparent",
       padding: 10,
@@ -1750,11 +1750,11 @@ const Dashboard = ({ user, onAdd }: Props) => {
         const net = profit - loss;
         const netColor = net >= 0 ? "#10b981" : "#ef4444";
         return `<div style="background:rgba(8,9,15,0.98);border:2px solid rgba(59,130,246,0.45);border-radius:12px;padding:14px 18px;min-width:220px;box-shadow:0 20px 50px rgba(0,0,0,0.7),inset 0 1px 3px rgba(255,255,255,0.12)">
-          <div style="color:#5e6b80;font-size:11px;margin-bottom:3px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase">${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
-          <div style="color:#71809a;font-size:10px;margin-bottom:8px;font-weight:600">Profit and loss before costs</div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 0"><span style="color:#5e6b80;font-size:12px;font-weight:600">Profit</span><span style="color:#10b981;font-weight:700;font-size:13px">${formatMoney(profit)}</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 0"><span style="color:#5e6b80;font-size:12px;font-weight:600">Loss</span><span style="color:#ef4444;font-weight:700;font-size:13px">${formatMoney(loss)}</span></div>
-          <div style="border-top:1.5px solid rgba(59,130,246,0.2);padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:11px;font-weight:600">Net P&amp;L before costs</span><span style="color:${netColor};font-weight:800;font-size:13px">${formatMoney(net)}</span></div>
+          <div style="color:#5e6b80;font-size:9px;margin-bottom:3px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase">${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
+          <div style="color:#71809a;font-size:8px;margin-bottom:8px;font-weight:600">Profit and loss before costs</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 0"><span style="color:#5e6b80;font-size:10px;font-weight:600">Profit</span><span style="color:#10b981;font-weight:700;font-size:11px">${formatMoney(profit)}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 0"><span style="color:#5e6b80;font-size:10px;font-weight:600">Loss</span><span style="color:#ef4444;font-weight:700;font-size:11px">${formatMoney(loss)}</span></div>
+          <div style="border-top:1.5px solid rgba(59,130,246,0.2);padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Net P&amp;L before costs</span><span style="color:${netColor};font-weight:800;font-size:11px">${formatMoney(net)}</span></div>
         </div>`;
       },
     },
@@ -1762,7 +1762,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       type: "time",
       splitLine: { show: false },
       axisLine: { lineStyle: { color: "rgba(59, 130, 246, 0.2)", width: 1 } },
-      axisLabel: { color: "#5e6b80", fontFamily: "Inter, sans-serif", fontSize: 12, fontWeight: 600 },
+      axisLabel: { color: "#5e6b80", fontFamily: "Inter, sans-serif", fontSize: 10, fontWeight: 600 },
       boundaryGap: false,
       axisPointer: {
         show: false,
@@ -1787,7 +1787,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       position: "right",
       boundaryGap: [0, "15%"],
       splitLine: { lineStyle: { color: "rgba(59, 130, 246, 0.12)", type: "dashed", width: 1 } },
-      axisLabel: { color: "#5e6b80", fontFamily: "Inter, sans-serif", fontSize: 12, fontWeight: 600, formatter: (value: number) => formatMoney(value) },
+      axisLabel: { color: "#5e6b80", fontFamily: "Inter, sans-serif", fontSize: 10, fontWeight: 600, formatter: (value: number) => formatMoney(value) },
       axisLine: { lineStyle: { color: "rgba(59, 130, 246, 0.2)" } },
       axisPointer: {
         show: false,
@@ -1805,9 +1805,9 @@ const Dashboard = ({ user, onAdd }: Props) => {
     },
     media: [{ query: { maxWidth: 520 }, option: {
       grid: { left: 8, right: 44, top: 10, bottom: 52, containLabel: false },
-      legend: { left: "center", itemGap: 16, padding: [6, 4], textStyle: { fontSize: 10 } },
-      xAxis: { axisLabel: { fontSize: 9, hideOverlap: true, margin: 7 } },
-      yAxis: { axisLabel: { fontSize: 9, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } },
+      legend: { left: "center", itemGap: 16, padding: [6, 4], textStyle: { fontSize: 8 } },
+      xAxis: { axisLabel: { fontSize: 7, hideOverlap: true, margin: 7 } },
+      yAxis: { axisLabel: { fontSize: 7, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } },
     } }],
     series: [
       {

@@ -207,7 +207,7 @@ const InvestmentPage = ({ user, onSave }: Props) => {
           .map((row) => `${row.seriesName}: ${formatCurrency(Number(row.value) || 0, user.currency ?? "INR")}`)].join("<br />");
       },
     },
-    legend: { top: 0, textStyle: { color: "#9aa5ba", fontSize: 11 } },
+    legend: { top: 0, textStyle: { color: "#9aa5ba", fontSize: 9 } },
     xAxis: {
       type: "value",
       axisLabel: { color: "#71809a", formatter: (value: string | number) => formatCurrency(Number(value) || 0, user.currency ?? "INR") },

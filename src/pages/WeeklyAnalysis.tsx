@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
-import { Activity, BarChart3, CalendarDays, ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, CalendarDays, ChevronLeft, ChevronRight, Download, TrendingDown, TrendingUp } from "lucide-react";
 import ReactECharts from "echarts-for-react";
+import * as XLSX from "xlsx";
 import type { UserAccount } from "../types/finance";
 import { formatCurrency, getCurrencyRateDate } from "../utils/money";
 import { getMonthKey, getMonthLabel } from "../utils/monthLocks";
+import type { Transaction } from "../types/finance";
+import RecordDataTools from "../components/RecordDataTools";
 
-interface Props { user: UserAccount }
+interface Props { user: UserAccount; onImportTransactions: (transactions: Transaction[]) => { imported: number; skipped: number; updated?: number } }
 type Week = { key: string; start: Date; end: Date; profit: number; loss: number; costs: number; transactions: number };
 const PAGE_SIZE = 10;
 
@@ -17,7 +20,7 @@ const parseDate = (value: string) => {
 };
 const dateRange = (start: Date, end: Date) => `${start.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} – ${end.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`;
 
-const WeeklyAnalysis = ({ user }: Props) => {
+const WeeklyAnalysis = ({ user, onImportTransactions }: Props) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedMonth, setSelectedMonth] = useState("all");
   const monthOptions = useMemo(() => [...new Set(user.transactions.map((transaction) => getMonthKey(transaction.date)))].sort((left, right) => right.localeCompare(left)), [user.transactions]);
@@ -27,11 +30,13 @@ const WeeklyAnalysis = ({ user }: Props) => {
       if (selectedMonth !== "all" && getMonthKey(transaction.date) !== selectedMonth) return;
       const date = parseDate(transaction.date);
       if (Number.isNaN(date.getTime())) return;
+      // Weekly analysis is for the trading week only: Monday through Friday.
+      if (date.getDay() === 0 || date.getDay() === 6) return;
       const start = new Date(date);
       start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       const key = dateKey(start);
       const end = new Date(start);
-      end.setDate(end.getDate() + 6);
+      end.setDate(end.getDate() + 4);
       const week = grouped.get(key) ?? { key, start, end, profit: 0, loss: 0, costs: 0, transactions: 0 };
       const cost = Math.max(0, transaction.costAmount ?? 0);
       const net = transaction.type === "profit" ? transaction.amount : -transaction.amount;
@@ -47,7 +52,7 @@ const WeeklyAnalysis = ({ user }: Props) => {
     for (let start = new Date(recordedWeeks[0].start); start <= recordedWeeks[recordedWeeks.length - 1].start; start.setDate(start.getDate() + 7)) {
       const key = dateKey(start);
       const end = new Date(start);
-      end.setDate(end.getDate() + 6);
+      end.setDate(end.getDate() + 4);
       completeWeeks.push(grouped.get(key) ?? { key, start: new Date(start), end, profit: 0, loss: 0, costs: 0, transactions: 0 });
     }
     return completeWeeks;
@@ -73,9 +78,32 @@ const WeeklyAnalysis = ({ user }: Props) => {
     series: [{ name: "Cumulative net after costs", type: "line", smooth: 0.28, showSymbol: weeks.length <= 40, symbolSize: 7, connectNulls: false, data: cumulativeNet, lineStyle: { width: 3, color: "#36a3ff" }, itemStyle: { color: "#36a3ff", borderColor: "#0b111b", borderWidth: 2 }, areaStyle: { color: "rgba(54,163,255,.13)" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#6b7890", type: "dashed" }, data: [{ yAxis: 0 }] } }],
   }), [weeks, user.currency, user.displayCurrency, getCurrencyRateDate(), cumulativeNet]);
   const totals = weeks.reduce((sum, week) => ({ profit: sum.profit + week.profit, loss: sum.loss + week.loss, costs: sum.costs + week.costs, transactions: sum.transactions + week.transactions }), { profit: 0, loss: 0, costs: 0, transactions: 0 });
+  const exportWeeklyReport = (format: "excel" | "json") => {
+    const records = weeks.map((week, index) => ({
+      week: `Week ${index + 1}`, monday: dateKey(week.start), friday: dateKey(week.end), transactions: week.transactions,
+      profitBeforeCosts: week.profit, lossBeforeCosts: week.loss, tradingCosts: week.costs,
+      weeklyNetAfterCosts: week.profit - week.loss - week.costs, cumulativeNetAfterCosts: cumulativeNet[index] ?? 0,
+    }));
+    const date = new Date().toISOString().slice(0, 10);
+    if (format === "excel") {
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(records.length ? records : [{ message: "No weekly records" }]), "Weekly Analysis");
+      XLSX.writeFile(workbook, `fintrack-weekly-analysis-${date}.xlsx`);
+      return;
+    }
+    const payload = { app: "FinTrack", formatVersion: 1, recordType: "weekly-analysis", exportedAt: new Date().toISOString(), records };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `fintrack-weekly-analysis-${date}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   return <div className="page-content weekly-analysis-page">
-    <div className="page-heading reports-heading"><div><span className="eyebrow">PERFORMANCE REPORTS</span><h1>Weekly Analysis</h1><p>Review every recorded week with its date range, trading activity, costs, and net performance.</p></div><div className="reports-heading-badge"><CalendarDays size={17} /><span>{weeks.length} weeks tracked</span></div></div>
+    <div className="page-heading reports-heading"><div><span className="eyebrow">PERFORMANCE REPORTS</span><h1>Weekly Analysis</h1><p>Review trading activity, costs, and net performance for each Monday through Friday trading week.</p></div><div className="heading-actions"><RecordDataTools recordType="transactions" records={user.transactions} noun="transactions" importLabel="Import trades" showExport={false} onImport={onImportTransactions} /><button type="button" className="secondary-button" onClick={() => exportWeeklyReport("excel")}><Download size={16} /> Export Excel</button><button type="button" className="secondary-button" onClick={() => exportWeeklyReport("json")}><Download size={16} /> Export JSON</button><div className="reports-heading-badge"><CalendarDays size={17} /><span>{weeks.length} weeks tracked</span></div></div></div>
     <div className="report-summary-grid">
       <div className="report-summary-card profit"><div className="report-summary-top"><span>Profit before costs</span><div className="report-summary-icon"><TrendingUp size={19} /></div></div><strong>{formatCurrency(totals.profit, user.currency)}</strong><small>{totals.transactions} transactions recorded</small></div>
       <div className="report-summary-card loss"><div className="report-summary-top"><span>Loss before costs</span><div className="report-summary-icon"><TrendingDown size={19} /></div></div><strong>{formatCurrency(totals.loss, user.currency)}</strong><small>All recorded losing trades</small></div>

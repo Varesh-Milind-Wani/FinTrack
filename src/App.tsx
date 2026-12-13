@@ -31,24 +31,24 @@ import {
   getCurrentUser,
   logoutUser,
   updateUser,
+  defaultFeatureFlags,
+  isFeatureEnabled,
 } from "./utils/storage";
 import { calculateCurrentBalance } from "./utils/balance";
 import { getMonthKey, getMonthLabel, isTransactionMonthLocked } from "./utils/monthLocks";
 import { getTransactionDateValidationError } from "./utils/tradingDates";
 import { getDailyTradingReminder, getUnreadWeekdayNotificationCount, markWeekdayNotificationsRead, recordWeekdayNotification, type DailyTradingReminder } from "./utils/weekdayNotifications";
+import { checkAndTriggerExpenseReminder } from "./utils/expenseReminder";
 import { setCurrencyDisplay } from "./utils/money";
+import { mergeRecordsById } from "./utils/recordDataTransfer";
 import { fetchLatestExchangeRates, readCachedExchangeRates } from "./services/exchangeRates";
 
 import type {
+  FeatureFlags,
   Investment,
   Transaction,
   UserAccount,
 } from "./types/finance";
-
-const mergeById = <T extends { id: string }>(existing: T[], imported: T[]): T[] => {
-  const importedIds = new Set(imported.map((item) => item.id));
-  return [...imported, ...existing.filter((item) => !importedIds.has(item.id))];
-};
 
 type AppPage =
   | "dashboard"
@@ -80,6 +80,65 @@ const AppLoader = () => (
   </div>
 );
 
+/** Shown when a user navigates directly to a disabled feature. */
+const DisabledFeaturePage = ({ name, onGoHome }: { name: string; onGoHome: () => void }) => (
+  <div className="page-content disabled-feature-page">
+    <div className="disabled-feature-inner">
+      <div className="disabled-feature-icon" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+        </svg>
+      </div>
+      <strong className="disabled-feature-title">{name} is disabled</strong>
+      <p className="disabled-feature-body">
+        This module has been turned off. Enable it in{" "}
+        <button type="button" className="disabled-feature-link" onClick={onGoHome}>
+          Settings → Feature Management
+        </button>{" "}
+        to restore access.
+      </p>
+      <button type="button" className="primary-button" onClick={onGoHome}>
+        Go to Settings
+      </button>
+    </div>
+  </div>
+);
+
+/** Maps each page key to the FeatureFlags key that guards it. */
+const PAGE_FEATURE_MAP: Partial<Record<AppPage, keyof FeatureFlags>> = {
+  transactions: "transactions",
+  "trade-signal": "tradeSignal",
+  analytics: "analytics",
+  profitloss: "profitLoss",
+  withdrawals: "withdrawals",
+  reports: "reports",
+  "weekly-analysis": "weeklyAnalysis",
+  investment: "investment",
+  "diversification-analysis": "diversificationAnalysis",
+  "rebalance-planner": "rebalancePlanner",
+  "ai-analysis": "aiAnalysis",
+  "scenario-lab": "scenarioLab",
+  notifications: "notifications",
+};
+
+/** Human-readable labels for disabled-feature screen. */
+const PAGE_LABELS: Partial<Record<AppPage, string>> = {
+  transactions: "Transactions",
+  "trade-signal": "Trade Signals",
+  analytics: "Analytics",
+  profitloss: "P&L",
+  withdrawals: "Withdrawals",
+  reports: "Reports",
+  "weekly-analysis": "Weekly Analysis",
+  investment: "Investment",
+  "diversification-analysis": "Diversification Analysis",
+  "rebalance-planner": "Rebalancing Planner",
+  "ai-analysis": "AI Analysis",
+  "scenario-lab": "Scenario Lab",
+  notifications: "Notifications",
+};
+
 const APP_PAGES: AppPage[] = [
   "dashboard",
   "transactions",
@@ -102,7 +161,18 @@ const APP_PAGES: AppPage[] = [
   "rebalance-planner",
 ];
 
+const getPageFromHash = (): AppPage | null => {
+  try {
+    const raw = window.location.hash.replace(/^#\/?/, "").trim();
+    return APP_PAGES.includes(raw as AppPage) ? (raw as AppPage) : null;
+  } catch {
+    return null;
+  }
+};
+
 const getSavedPage = (userId: string): AppPage => {
+  const hashPage = getPageFromHash();
+  if (hashPage) return hashPage;
   try {
     const savedPage = localStorage.getItem(`fintrack_active_page_${userId}`);
     return APP_PAGES.includes(savedPage as AppPage) ? (savedPage as AppPage) : "dashboard";
@@ -153,7 +223,7 @@ const App = () => {
 
   const [activePage, setActivePage] = useState<AppPage>(() => {
     const currentUser = getCurrentUser();
-    return currentUser ? getSavedPage(currentUser.id) : "dashboard";
+    return currentUser ? getSavedPage(currentUser.id) : (getPageFromHash() ?? "dashboard");
   });
 
   const [modalOpen, setModalOpen] =
@@ -166,6 +236,23 @@ const App = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [weekdayToast, setWeekdayToast] = useState<DailyTradingReminder | null>(null);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    const runCheck = () => {
+      void checkAndTriggerExpenseReminder(user);
+    };
+    runCheck();
+    const timer = window.setInterval(runCheck, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") runCheck();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!user) {
@@ -287,7 +374,24 @@ const App = () => {
     } catch {
       // Navigation still works when browser storage is unavailable.
     }
+    try {
+      const targetHash = `#/${activePage}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, "", targetHash);
+      }
+    } catch {
+      // History API may be restricted in some environments.
+    }
   }, [activePage, user?.id]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = getPageFromHash();
+      if (next) setActivePage(next);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   if (!user) {
     return (
@@ -295,7 +399,7 @@ const App = () => {
         <Login
           onAuthenticated={(newUser) => {
             setUser(newUser);
-            setActivePage("dashboard");
+            setActivePage(getSavedPage(newUser.id));
             setMobileMenuOpen(false);
           }}
         />
@@ -382,6 +486,33 @@ const App = () => {
     return true;
   };
 
+  const handleImportTransactions = (importedTransactions: Transaction[]) => {
+    const weekdayTransactions = importedTransactions.filter((transaction) => !getTransactionDateValidationError(transaction.date));
+    const existingById = new Map(user.transactions.map((transaction) => [transaction.id, transaction]));
+    const allowed = weekdayTransactions.filter((transaction) =>
+      !isTransactionMonthLocked(transaction, user.lockedMonths)
+      && !isTransactionMonthLocked(existingById.get(transaction.id) ?? transaction, user.lockedMonths),
+    );
+    const now = new Date().toISOString();
+    const normalized = allowed.map((transaction) => ({
+      ...transaction,
+      createdAt: transaction.createdAt ?? existingById.get(transaction.id)?.createdAt ?? now,
+    }));
+    const updatedCount = normalized.filter((transaction) => existingById.has(transaction.id)).length;
+    const nextUser = {
+      ...user,
+      transactions: mergeRecordsById(user.transactions, normalized),
+    };
+    const updatedUser = { ...nextUser, currentBalance: calculateCurrentBalance(nextUser) };
+    updateUser(updatedUser);
+    setUser(updatedUser);
+    return {
+      imported: normalized.length - updatedCount,
+      updated: updatedCount,
+      skipped: importedTransactions.length - normalized.length,
+    };
+  };
+
   const handleDeleteTransaction = async (
     id: string
   ) => {
@@ -443,10 +574,20 @@ const App = () => {
     setMobileMenuOpen(false);
   };
 
+  const flags: FeatureFlags = { ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) };
+
+  /** Returns true if the current page is accessible given the current flags. */
+  const isPageEnabled = (page: AppPage): boolean => {
+    const flagKey = PAGE_FEATURE_MAP[page];
+    if (!flagKey) return true; // core pages always accessible
+    return isFeatureEnabled(flags, flagKey);
+  };
+
   return (
     <div className={`app-layout ${sidebarCollapsed ? "sidebar-is-collapsed" : ""}`}>
       <Sidebar
         user={user}
+        featureFlags={flags}
         activePage={activePage}
         onPageChange={handlePageChange}
         notificationsOpen={activePage === "notifications"}
@@ -509,125 +650,127 @@ const App = () => {
             }}
           />
         ) : activePage === "transactions" ? (
-          <Transactions
-            user={user}
-            onAdd={() => {
-              setEditingTransaction(null);
-              setModalOpen(true);
-            }}
-            onDelete={handleDeleteTransaction}
-            onEdit={handleEditTransaction}
-            onImport={(backup) => {
-              const importedTransactions = backup.transactions;
-              const weekdayTransactions = importedTransactions.filter((transaction) => !getTransactionDateValidationError(transaction.date));
-              const weekendSkipped = importedTransactions.length - weekdayTransactions.length;
-              const existingTransactions = new Map(
-                user.transactions.map((transaction) => [transaction.id, transaction]),
-              );
-              const unlockedTransactions = weekdayTransactions.filter(
-                (transaction) => {
-                  const existingTransaction = existingTransactions.get(transaction.id);
-                  return !isTransactionMonthLocked(transaction, user.lockedMonths)
-                    && !isTransactionMonthLocked(existingTransaction ?? transaction, user.lockedMonths);
-                },
-              );
-              const now = new Date().toISOString();
-              const transactionsWithCreationTime = unlockedTransactions.map((transaction) => ({
-                ...transaction,
-                createdAt: transaction.createdAt ?? (existingTransactions.get(transaction.id)?.createdAt
-                  ?? (existingTransactions.has(transaction.id) ? undefined : now)),
-              }));
-              const importedIds = new Set(transactionsWithCreationTime.map((transaction) => transaction.id));
-              const transactionsUpdatedUser: UserAccount = {
-                ...user,
-                ...(backup.profile ?? {}),
-                // Exported IDs are stable. Replace matching open records instead
-                // of creating duplicate rows when a backup is imported twice.
-                transactions: [
-                  ...transactionsWithCreationTime,
-                  ...user.transactions.filter((transaction) => !importedIds.has(transaction.id)),
-                ],
-                investments: mergeById(user.investments ?? [], backup.investments),
-                expenses: mergeById(user.expenses ?? [], backup.expenses),
-                incomes: mergeById(user.incomes ?? [], backup.incomes ?? []),
-                withdrawals: mergeById(user.withdrawals ?? [], backup.withdrawals),
-                defaultCostSchedules: mergeById(user.defaultCostSchedules ?? [], backup.defaultCostSchedules),
-                lockedMonths: [...new Set([...(user.lockedMonths ?? []), ...backup.lockedMonths])],
-                ...(backup.settings ?? {}),
-              };
-              const updatedUser: UserAccount = {
-                ...transactionsUpdatedUser,
-                currentBalance: calculateCurrentBalance(transactionsUpdatedUser),
-              };
-              updateUser(updatedUser);
-              setUser(updatedUser);
-              return {
-                imported: unlockedTransactions.length,
-                skipped: weekdayTransactions.length - unlockedTransactions.length,
-                weekendSkipped,
-                otherRecords: backup.investments.length + backup.expenses.length + (backup.incomes?.length ?? 0) + backup.withdrawals.length + backup.defaultCostSchedules.length,
-              };
-            }}
-          />
+          isPageEnabled("transactions") ? (
+            <Transactions
+              user={user}
+              onAdd={() => {
+                setEditingTransaction(null);
+                setModalOpen(true);
+              }}
+              onDelete={handleDeleteTransaction}
+              onEdit={handleEditTransaction}
+              onImport={handleImportTransactions}
+            />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["transactions"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "trade-signal" ? (
-          <TradeSignal user={user} />
+          isPageEnabled("trade-signal") ? (
+            <TradeSignal user={user} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["trade-signal"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "analytics" ? (
-          <Analytics user={user} onOpenNotifications={openNotifications} />
+          isPageEnabled("analytics") ? (
+            <Analytics user={user} onOpenNotifications={openNotifications} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["analytics"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "profitloss" ? (
-          <ProfitLoss user={user} />
+          isPageEnabled("profitloss") ? (
+            <ProfitLoss user={user} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["profitloss"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "reports" ? (
-          <Reports
-            user={user}
-            onToggleMonthLock={(monthKey) => {
-              const lockedMonths = user.lockedMonths ?? [];
-              const isLocked = lockedMonths.includes(monthKey);
-              const updatedUser = {
-                ...user,
-                lockedMonths: isLocked
-                  ? lockedMonths.filter((month) => month !== monthKey)
-                  : [...lockedMonths, monthKey],
-              };
-              updateUser(updatedUser);
-              setUser(updatedUser);
-            }}
-          />
+          isPageEnabled("reports") ? (
+            <Reports
+              user={user}
+              onToggleMonthLock={(monthKey) => {
+                const lockedMonths = user.lockedMonths ?? [];
+                const isLocked = lockedMonths.includes(monthKey);
+                const updatedUser = {
+                  ...user,
+                  lockedMonths: isLocked
+                    ? lockedMonths.filter((month) => month !== monthKey)
+                    : [...lockedMonths, monthKey],
+                };
+                updateUser(updatedUser);
+                setUser(updatedUser);
+              }}
+            />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["reports"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "weekly-analysis" ? (
-          <WeeklyAnalysis user={user} />
+          isPageEnabled("weekly-analysis") ? (
+            <WeeklyAnalysis user={user} onImportTransactions={handleImportTransactions} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["weekly-analysis"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "notifications" ? (
-          <Notifications user={user} />
+          isPageEnabled("notifications") ? (
+            <Notifications user={user} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["notifications"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "withdrawals" ? (
-          <Withdrawals
-            user={user}
-            onSave={(updatedUser) => {
-              updateUser(updatedUser);
-              setUser(updatedUser);
-            }}
-          />
+          isPageEnabled("withdrawals") ? (
+            <Withdrawals
+              user={user}
+              onSave={(updatedUser) => {
+                updateUser(updatedUser);
+                setUser(updatedUser);
+              }}
+            />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["withdrawals"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "chat" ? (
           <Chat
             onAddTransaction={handleSaveTransaction}
             user={user}
           />
         ) : activePage === "ai-analysis" ? (
-          <AIAnalysis user={user} onSave={handleSaveTransaction} onSaveReviewed={handleSaveReviewedTrades} />
+          isPageEnabled("ai-analysis") ? (
+            <AIAnalysis user={user} onSave={handleSaveTransaction} onSaveReviewed={handleSaveReviewedTrades} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["ai-analysis"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "investment" ? (
-          <InvestmentPage
-            user={user}
-            onSave={(updatedUser) => {
-              updateUser(updatedUser);
-              setUser(updatedUser);
-            }}
-          />
+          isPageEnabled("investment") ? (
+            <InvestmentPage
+              user={user}
+              onSave={(updatedUser) => {
+                updateUser(updatedUser);
+                setUser(updatedUser);
+              }}
+            />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["investment"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "expenses" ? (
           <Expenses user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
         ) : activePage === "income" ? (
           <Income user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
         ) : activePage === "scenario-lab" ? (
-          <ScenarioLab user={user} />
+          isPageEnabled("scenario-lab") ? (
+            <ScenarioLab user={user} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["scenario-lab"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "diversification-analysis" ? (
-          <DiversificationAnalysis user={user} />
+          isPageEnabled("diversification-analysis") ? (
+            <DiversificationAnalysis user={user} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["diversification-analysis"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "rebalance-planner" ? (
-          <RebalancePlanner user={user} />
+          isPageEnabled("rebalance-planner") ? (
+            <RebalancePlanner user={user} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["rebalance-planner"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : (
           <Settings
             user={user}

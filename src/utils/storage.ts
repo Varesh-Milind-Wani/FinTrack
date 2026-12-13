@@ -1,4 +1,31 @@
-import type { Transaction, UserAccount } from "../types/finance";
+import type { Transaction, UserAccount, FeatureFlags } from "../types/finance";
+
+/** All features are OFF by default for new users. */
+export const defaultFeatureFlags = (): FeatureFlags => ({
+  transactions: false,
+  tradeSignal: false,
+  analytics: false,
+  profitLoss: false,
+  withdrawals: false,
+  reports: false,
+  weeklyAnalysis: false,
+  investment: false,
+  diversificationAnalysis: false,
+  rebalancePlanner: false,
+  aiAnalysis: false,
+  scenarioLab: false,
+  notifications: false,
+});
+
+/** Returns true when a feature is enabled. Absent key = disabled (OFF by default). */
+export const isFeatureEnabled = (
+  flags: FeatureFlags | undefined,
+  key: keyof FeatureFlags
+): boolean => {
+  if (!flags) return false;
+  const value = flags[key];
+  return value === undefined ? false : value;
+};
 
 const USERS_KEY = "fintrack_users";
 const SESSION_KEY = "fintrack_current_user";
@@ -92,6 +119,9 @@ const normalizeUser = (user: UserAccount): UserAccount => ({
   expenseIncludedByDefault:
     user.expenseIncludedByDefault ?? true,
   createdAt: user.createdAt ?? new Date().toISOString(),
+  // Merge saved flags over defaults so new features added later auto-enable
+  // for existing accounts without wiping any flags the user already set.
+  featureFlags: { ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) },
 });
 
 const upsertUser = (
@@ -337,6 +367,7 @@ export const createAccount = (
     defaultCostAmount: 0,
     defaultCostSchedules: [],
     expenseIncludedByDefault: true,
+    featureFlags: defaultFeatureFlags(),
     createdAt: new Date().toISOString(),
     transactions: [],
   };

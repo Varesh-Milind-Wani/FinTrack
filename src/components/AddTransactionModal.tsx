@@ -263,7 +263,7 @@ const AddTransactionModal = ({
             <div className="form-section-divider" style={{ gridColumn: "1 / -1", height: "1px", background: "rgba(59,130,246,0.1)", margin: "8px 0" }}></div>
 
             <div style={{ gridColumn: "1 / -1" }}>
-              <div style={{ fontSize: "12px", fontWeight: "700", color: "#5e6b80", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "16px" }}>Profit & Loss</div>
+              <div style={{ fontSize: "10px", fontWeight: "700", color: "#5e6b80", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "16px" }}>Profit & Loss</div>
               <div className="form-grid" style={{ gap: "16px" }}>
                 <div className="form-group">
                   <label htmlFor="tx-entry-price"><span className="field-label-text">Entry price</span></label>

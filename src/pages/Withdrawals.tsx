@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import ReactECharts from "echarts-for-react";
 import {
   Calendar,
   Check,
@@ -8,11 +9,15 @@ import {
   DollarSign,
   Eye,
   IndianRupee,
+  Maximize2,
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   TrendingDown,
+  TrendingUp,
+  Wallet,
   X,
 } from "lucide-react";
 import type { UserAccount, Withdrawal } from "../types/finance";
@@ -20,6 +25,10 @@ import { formatCurrency } from "../utils/money";
 import { getInvestmentProceeds } from "../utils/balance";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useAppDialog } from "../components/AppDialog";
+import RecordDataTools from "../components/RecordDataTools";
+import { mergeRecordsById } from "../utils/recordDataTransfer";
+
+const EChartsChart = (ReactECharts as unknown as { default?: typeof ReactECharts }).default ?? ReactECharts;
 
 interface Props {
   user: UserAccount;
@@ -43,8 +52,21 @@ const Withdrawals = ({ user, onSave }: Props) => {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [withdrawalStatus, setWithdrawalStatus] = useState<Withdrawal["status"]>("completed");
   const [status, setStatus] = useState<string | null>(null);
+  const [showProfitGraph, setShowProfitGraph] = useState(false);
+
+  useEffect(() => {
+    if (!showProfitGraph) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowProfitGraph(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showProfitGraph]);
 
   const withdrawals = user.withdrawals ?? EMPTY_WITHDRAWALS;
+  const importWithdrawals = (incoming: Withdrawal[]) => {
+    const existingIds = new Set(withdrawals.map((entry) => entry.id));
+    onSave({ ...user, withdrawals: mergeRecordsById(withdrawals, incoming) });
+    return { imported: incoming.filter((entry) => !existingIds.has(entry.id)).length, updated: incoming.filter((entry) => existingIds.has(entry.id)).length };
+  };
   const displayedWithdrawals = useMemo(() => withdrawals.filter((entry) => {
     if (entry.method !== "investment" || !entry.sourceInvestmentId) return true;
     return user.investments?.some((investment) =>
@@ -98,6 +120,132 @@ const Withdrawals = ({ user, onSave }: Props) => {
     const currentBalance = user.currentBalance ?? user.startingBalance;
     return Math.max(0, currentBalance + investmentProceeds - pendingWithdrawals);
   }, [user.currentBalance, user.startingBalance, investmentProceeds, pendingWithdrawals]);
+
+  const withdrawalInsights = useMemo(() => {
+    const txs = [...(user.transactions ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+    let netPerformance = 0;
+    let grossProfit = 0;
+    let grossLoss = 0;
+    let winCount = 0;
+    let lossCount = 0;
+
+    const weekdayMap = new Map<number, { name: string; net: number; count: number; wins: number }>();
+    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const dailyNetMap = new Map<string, number>();
+    const monthlyMap = new Map<string, { profit: number; withdrawn: number }>();
+
+    for (const tx of txs) {
+      const signed = tx.type === "profit" ? tx.amount : -tx.amount;
+      netPerformance += signed;
+      if (tx.type === "profit") { grossProfit += tx.amount; winCount += 1; }
+      else { grossLoss += tx.amount; lossCount += 1; }
+
+      const dKey = tx.date.slice(0, 10);
+      dailyNetMap.set(dKey, (dailyNetMap.get(dKey) ?? 0) + signed);
+      const mKey = tx.date.slice(0, 7);
+      const mRow = monthlyMap.get(mKey) ?? { profit: 0, withdrawn: 0 };
+      mRow.profit += signed;
+      monthlyMap.set(mKey, mRow);
+
+      const parsed = new Date(tx.date.includes("T") ? tx.date : `${tx.date}T00:00:00`);
+      if (Number.isFinite(parsed.getTime())) {
+        const wd = parsed.getDay();
+        const cur = weekdayMap.get(wd) ?? { name: dayNames[wd], net: 0, count: 0, wins: 0 };
+        cur.net += signed;
+        cur.count += 1;
+        if (tx.type === "profit") cur.wins += 1;
+        weekdayMap.set(wd, cur);
+      }
+    }
+
+    for (const w of completedWithdrawals) {
+      const mKey = w.date.slice(0, 7);
+      const mRow = monthlyMap.get(mKey) ?? { profit: 0, withdrawn: 0 };
+      mRow.withdrawn += Math.abs(w.amount);
+      monthlyMap.set(mKey, mRow);
+    }
+
+    let peak = 0;
+    let running = 0;
+    let maxDrawdown = 0;
+    const sortedDays = [...dailyNetMap.keys()].sort();
+    for (const d of sortedDays) {
+      running += dailyNetMap.get(d) ?? 0;
+      if (running > peak) peak = running;
+      const dd = peak - running;
+      if (dd > maxDrawdown) maxDrawdown = dd;
+    }
+
+    const totalTrades = winCount + lossCount;
+    const winRate = totalTrades > 0 ? (winCount / totalTrades) * 100 : 0;
+    const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? null : 0;
+    const withdrawableAmount = Math.max(0, netPerformance);
+
+    let safePct = 40;
+    let styleLabel = "Balanced Trader";
+    let rationale = "Withdraw 40% of net profits and keep 60% in your account as a protective buffer so you don't over-risk.";
+    if (netPerformance <= 0) {
+      safePct = 0;
+      styleLabel = "Capital Protection Mode";
+      rationale = "Your net performance is currently negative or break-even. Keep funds in the account and wait until net performance turns positive before withdrawing.";
+    } else if (winRate < 50 || (profitFactor !== null && profitFactor < 1.2)) {
+      safePct = 25;
+      styleLabel = "High-Variance / Recovery Focus";
+      rationale = "Because win rate or profit factor has higher variance, limit withdrawals to 25% of net profit and leave 75% to absorb normal drawdowns.";
+    } else if (winRate >= 55 && (profitFactor === null || profitFactor >= 1.5)) {
+      safePct = 50;
+      styleLabel = "Consistent Edge";
+      rationale = "Your strong win rate and profit factor support locking in 50% of net profit while keeping 50% as active trading capital.";
+    }
+
+    const suggestedAmount = withdrawableAmount * (safePct / 100);
+    const bufferKept = Math.max(0, withdrawableAmount - suggestedAmount);
+
+    const activeWeekdays = [...weekdayMap.values()].filter((w) => w.count > 0 && w.name !== "Saturday" && w.name !== "Sunday");
+    const bestDay = [...activeWeekdays].sort((a, b) => b.net - a.net)[0] ?? null;
+    const recommendedDayText = bestDay && bestDay.net > 0
+      ? `After your ${bestDay.name} session (your strongest day: +${formatCurrency(bestDay.net, user.currency)} across ${bestDay.count} trades) or Friday market close.`
+      : "Friday after market close (weekly profit lock-in, avoiding mid-week capital dips).";
+
+    const orderedMonths = [...monthlyMap.keys()].sort();
+    let cumProfit = 0;
+    let cumWithdrawn = 0;
+    const monthLabels: string[] = [];
+    const monthlyProfitBars: number[] = [];
+    const monthlyWithdrawnBars: number[] = [];
+    const cumProfitTrend: number[] = [];
+    const cumWithdrawnTrend: number[] = [];
+    for (const m of orderedMonths) {
+      const row = monthlyMap.get(m)!;
+      cumProfit += row.profit;
+      cumWithdrawn += row.withdrawn;
+      monthLabels.push(m);
+      monthlyProfitBars.push(Number(row.profit.toFixed(2)));
+      monthlyWithdrawnBars.push(Number(row.withdrawn.toFixed(2)));
+      cumProfitTrend.push(Number(cumProfit.toFixed(2)));
+      cumWithdrawnTrend.push(Number(cumWithdrawn.toFixed(2)));
+    }
+
+    return {
+      netPerformance,
+      withdrawableAmount,
+      winRate,
+      profitFactor,
+      maxDrawdown,
+      safePct,
+      styleLabel,
+      rationale,
+      suggestedAmount,
+      bufferKept,
+      recommendedDayText,
+      totalTrades,
+      monthLabels,
+      monthlyProfitBars,
+      monthlyWithdrawnBars,
+      cumProfitTrend,
+      cumWithdrawnTrend,
+    };
+  }, [completedWithdrawals, user.currency, user.transactions]);
 
   const openAddWithdrawal = () => {
     setEditingWithdrawal(null);
@@ -249,13 +397,11 @@ const Withdrawals = ({ user, onSave }: Props) => {
           <h1>Withdrawals</h1>
           <p>Manage and track your fund withdrawals.</p>
         </div>
-        <button
+        <div className="heading-actions"><RecordDataTools recordType="withdrawals" records={withdrawals} noun="withdrawals" onImport={importWithdrawals} /><button
           className="primary-button"
           onClick={openAddWithdrawal}
           style={{ display: "flex", alignItems: "center", gap: 8 }}
-        >
-          <Plus size={18} /> Record Withdrawal
-        </button>
+        ><Plus size={18} /> Record Withdrawal</button></div>
       </div>
 
       {status && (
@@ -266,7 +412,7 @@ const Withdrawals = ({ user, onSave }: Props) => {
             marginBottom: 20,
             backgroundColor: status.includes("success") ? "rgba(52, 211, 153, 0.1)" : "rgba(255, 77, 106, 0.1)",
             color: status.includes("success") ? "#34d399" : "#ff4d6a",
-            fontSize: 14,
+            fontSize: 12,
           }}
         >
           {status}
@@ -283,13 +429,13 @@ const Withdrawals = ({ user, onSave }: Props) => {
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-            <span style={{ fontSize: 12, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Total Amount Invested</span>
+            <span style={{ fontSize: 10, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Total Amount Invested</span>
             <DollarSign size={18} color="#4f8fff" />
           </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#4f8fff", marginBottom: 4 }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#4f8fff", marginBottom: 4 }}>
             {formatCurrency(totalAmountInvested, user.currency)}
           </div>
-          <div style={{ fontSize: 12, color: "#7f8799" }}>Across all recorded holdings</div>
+          <div style={{ fontSize: 10, color: "#7f8799" }}>Across all recorded holdings</div>
         </div>
 
         <div
@@ -301,13 +447,13 @@ const Withdrawals = ({ user, onSave }: Props) => {
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-            <span style={{ fontSize: 12, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Investment proceeds</span>
+            <span style={{ fontSize: 10, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Investment proceeds</span>
             <TrendingDown size={18} color="#34d399" />
           </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#34d399", marginBottom: 4 }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#34d399", marginBottom: 4 }}>
             {formatCurrency(investmentProceeds, user.currency)}
           </div>
-          <div style={{ fontSize: 12, color: "#7f8799" }}>Cash returned from closed positions</div>
+          <div style={{ fontSize: 10, color: "#7f8799" }}>Cash returned from closed positions</div>
         </div>
 
         <div
@@ -319,13 +465,13 @@ const Withdrawals = ({ user, onSave }: Props) => {
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-            <span style={{ fontSize: 12, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Total Withdrawn</span>
+            <span style={{ fontSize: 10, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Total Withdrawn</span>
             <TrendingDown size={18} color="#ff4d6a" />
           </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#ff4d6a", marginBottom: 4 }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#ff4d6a", marginBottom: 4 }}>
             {formatCurrency(totalWithdrawn, user.currency)}
           </div>
-          <div style={{ fontSize: 12, color: "#7f8799" }}>{completedWithdrawals.length} completed</div>
+          <div style={{ fontSize: 10, color: "#7f8799" }}>{completedWithdrawals.length} completed</div>
         </div>
 
         <div
@@ -337,15 +483,86 @@ const Withdrawals = ({ user, onSave }: Props) => {
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-            <span style={{ fontSize: 12, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Pending</span>
+            <span style={{ fontSize: 10, color: "#5e6b80", fontWeight: 600, textTransform: "uppercase" }}>Pending</span>
             <Eye size={18} color="#f5a623" />
           </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#f5a623", marginBottom: 4 }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#f5a623", marginBottom: 4 }}>
             {formatCurrency(pendingWithdrawals, user.currency)}
           </div>
-          <div style={{ fontSize: 12, color: "#7f8799" }}>{withdrawals.filter((w) => w.status === "pending").length} pending</div>
+          <div style={{ fontSize: 10, color: "#7f8799" }}>{withdrawals.filter((w) => w.status === "pending").length} pending</div>
+        </div>
+
+        <div
+          className="withdrawal-can-withdraw-card"
+          role="button"
+          tabIndex={0}
+          aria-label="Open You Can Withdraw and profit graph"
+          onClick={() => setShowProfitGraph(true)}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setShowProfitGraph(true); } }}
+          style={{
+            background: withdrawalInsights.withdrawableAmount > 0
+              ? "linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(16, 185, 129, 0.06))"
+              : "linear-gradient(135deg, rgba(148, 163, 184, 0.1), rgba(15, 23, 42, 0.25))",
+            border: withdrawalInsights.withdrawableAmount > 0
+              ? "1px solid rgba(34, 211, 238, 0.36)"
+              : "1px solid rgba(148, 163, 184, 0.24)",
+            borderRadius: 12,
+            padding: 20,
+            cursor: "pointer",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+            <span style={{ fontSize: 10, color: "#a5f3fc", fontWeight: 700, textTransform: "uppercase", display: "inline-flex", alignItems: "center", gap: 5 }}>
+              You Can Withdraw <Maximize2 size={11} aria-hidden="true" />
+            </span>
+            <Wallet size={18} color="#22d3ee" />
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: withdrawalInsights.withdrawableAmount > 0 ? "#22d3ee" : "#94a3b8", marginBottom: 4 }}>
+            {formatCurrency(withdrawalInsights.withdrawableAmount, user.currency)}
+          </div>
+          <div style={{ fontSize: 10, color: "#94a3b8" }}>
+            {withdrawalInsights.netPerformance > 0
+              ? `Net performance profit · Click for graph`
+              : `Net performance: ${formatCurrency(withdrawalInsights.netPerformance, user.currency)} (₹0 withdrawable)`}
+          </div>
         </div>
       </div>
+
+      <section className="withdrawal-suggestion-panel" aria-label="Withdrawal suggestion based on your trading style">
+        <div className="withdrawal-suggestion-header">
+          <div className="withdrawal-suggestion-title">
+            <span className="withdrawal-suggestion-icon"><Sparkles size={18} /></span>
+            <div>
+              <span className="eyebrow">SMART WITHDRAWAL SUGGESTION</span>
+              <h2>Recommended withdrawal plan · {withdrawalInsights.styleLabel}</h2>
+              <p>{withdrawalInsights.rationale}</p>
+            </div>
+          </div>
+          <button type="button" className="secondary-button" onClick={() => setShowProfitGraph(true)}>
+            <TrendingUp size={15} /> View profit &amp; withdrawal graph
+          </button>
+        </div>
+
+        <div className="withdrawal-suggestion-grid">
+          <article>
+            <span>Suggested safe withdrawal ({withdrawalInsights.safePct}%)</span>
+            <strong className={withdrawalInsights.suggestedAmount > 0 ? "positive" : ""}>
+              {formatCurrency(withdrawalInsights.suggestedAmount, user.currency)}
+            </strong>
+            <small>{withdrawalInsights.safePct}% of {formatCurrency(withdrawalInsights.withdrawableAmount, user.currency)} net profit</small>
+          </article>
+          <article>
+            <span>Keep in account (risk buffer)</span>
+            <strong>{formatCurrency(withdrawalInsights.bufferKept, user.currency)}</strong>
+            <small>Max observed drawdown: {formatCurrency(withdrawalInsights.maxDrawdown, user.currency)}</small>
+          </article>
+          <article>
+            <span>Best day to withdraw</span>
+            <strong className="accent">{withdrawalInsights.recommendedDayText}</strong>
+            <small>Based on {withdrawalInsights.totalTrades} trades ({withdrawalInsights.winRate.toFixed(1)}% win rate · PF {withdrawalInsights.profitFactor == null ? "∞" : withdrawalInsights.profitFactor.toFixed(2)})</small>
+          </article>
+        </div>
+      </section>
 
       <div
         style={{
@@ -384,12 +601,12 @@ const Withdrawals = ({ user, onSave }: Props) => {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ borderBottom: "1px solid rgba(30, 39, 56, 0.6)" }}>
-                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 12, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Date</th>
-                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 12, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Amount</th>
-                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 12, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Method</th>
-                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 12, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Note</th>
-                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 12, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Status</th>
-                <th style={{ padding: "16px 24px", textAlign: "center", fontSize: 12, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Actions</th>
+                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 10, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Date</th>
+                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 10, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Amount</th>
+                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 10, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Method</th>
+                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 10, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Note</th>
+                <th style={{ padding: "16px 24px", textAlign: "left", fontSize: 10, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Status</th>
+                <th style={{ padding: "16px 24px", textAlign: "center", fontSize: 10, fontWeight: 600, color: "#5e6b80", textTransform: "uppercase" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -399,13 +616,13 @@ const Withdrawals = ({ user, onSave }: Props) => {
                   const date = new Date(withdrawal.date);
                   return (
                     <tr key={withdrawal.id} style={{ borderBottom: "1px solid rgba(30, 39, 56, 0.4)", transition: "background 0.2s" }}>
-                      <td style={{ padding: "16px 24px", color: "#e8edf5", fontSize: 14 }}>
+                      <td style={{ padding: "16px 24px", color: "#e8edf5", fontSize: 12 }}>
                         {date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                       </td>
-                      <td style={{ padding: "16px 24px", color: "#ff4d6a", fontSize: 14, fontWeight: 700 }}>
+                      <td style={{ padding: "16px 24px", color: "#ff4d6a", fontSize: 12, fontWeight: 700 }}>
                         -{formatCurrency(Math.abs(withdrawal.amount), user.currency)}
                         {withdrawal.method === "investment" && (
-                          <small style={{ display: "block", marginTop: 4, color: "#7f8799", fontSize: 10, fontWeight: 500 }}>
+                          <small style={{ display: "block", marginTop: 4, color: "#7f8799", fontSize: 8, fontWeight: 500 }}>
                             Full sale proceeds
                           </small>
                         )}
@@ -420,7 +637,7 @@ const Withdrawals = ({ user, onSave }: Props) => {
                             borderRadius: 4,
                             background: `${getMethodColor(withdrawal.method)}20`,
                             color: getMethodColor(withdrawal.method),
-                            fontSize: 12,
+                            fontSize: 10,
                             fontWeight: 600,
                           }}
                         >
@@ -428,7 +645,7 @@ const Withdrawals = ({ user, onSave }: Props) => {
                           {withdrawal.method === "investment" ? "Investment sale" : withdrawal.method.charAt(0).toUpperCase() + withdrawal.method.slice(1)}
                         </span>
                       </td>
-                      <td style={{ padding: "16px 24px", color: "#9aa5ba", fontSize: 14 }}>{withdrawal.note}</td>
+                      <td style={{ padding: "16px 24px", color: "#9aa5ba", fontSize: 12 }}>{withdrawal.note}</td>
                       <td style={{ padding: "16px 24px" }}>
                         <span
                           style={{
@@ -437,7 +654,7 @@ const Withdrawals = ({ user, onSave }: Props) => {
                             borderRadius: 4,
                             background: statusBadge.bg,
                             color: statusBadge.color,
-                            fontSize: 12,
+                            fontSize: 10,
                             fontWeight: 600,
                           }}
                         >
@@ -491,6 +708,69 @@ const Withdrawals = ({ user, onSave }: Props) => {
           </nav>}
         </div>}
       </div>
+
+      {showProfitGraph && (
+        <div className="analytics-weekday-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowProfitGraph(false); }}>
+          <section className="analytics-weekday-dialog analytics-investment-dialog" role="dialog" aria-modal="true" aria-labelledby="withdrawal-graph-dialog-title">
+            <header>
+              <div>
+                <span className="eyebrow">WITHDRAWAL &amp; PROFIT ANALYTICS</span>
+                <h2 id="withdrawal-graph-dialog-title">Withdrawable profit &amp; withdrawal trend</h2>
+                <p>Compare cumulative net trading profit against completed withdrawals over time</p>
+              </div>
+              <button type="button" aria-label="Close withdrawal graph dialog" onClick={() => setShowProfitGraph(false)}>×</button>
+            </header>
+            <div className="analytics-investment-dialog-body">
+              <div className="analytics-investment-mini-grid">
+                <div><span>Net performance</span><strong className={withdrawalInsights.netPerformance >= 0 ? "positive" : "negative"}>{formatCurrency(withdrawalInsights.netPerformance, user.currency)}</strong></div>
+                <div><span>You can withdraw</span><strong className={withdrawalInsights.withdrawableAmount > 0 ? "positive" : ""}>{formatCurrency(withdrawalInsights.withdrawableAmount, user.currency)}</strong></div>
+                <div><span>Safe suggestion ({withdrawalInsights.safePct}%)</span><strong className="positive">{formatCurrency(withdrawalInsights.suggestedAmount, user.currency)}</strong></div>
+                <div><span>Total withdrawn</span><strong className="negative">{formatCurrency(totalWithdrawn, user.currency)}</strong></div>
+              </div>
+              {withdrawalInsights.monthLabels.length > 0 ? (
+                <>
+                  <div className="analytics-investment-chart-card">
+                    <h3>Cumulative net profit vs withdrawals (trend)</h3>
+                    <p>Ensure withdrawals stay comfortably below cumulative net trading profits</p>
+                    <EChartsChart option={{
+                      backgroundColor: "transparent",
+                      grid: { left: 12, right: 16, top: 32, bottom: 24, containLabel: true },
+                      legend: { top: 0, textStyle: { color: "#aab5c7", fontSize: 11 } },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatCurrency(Number(v) || 0, user.currency) },
+                      dataZoom: [{ type: "inside" }],
+                      xAxis: { type: "category", boundaryGap: false, data: withdrawalInsights.monthLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                      yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10 }, splitLine: { lineStyle: { color: "rgba(148,163,184,0.08)" } } },
+                      series: [
+                        { name: "Cumulative net profit", type: "line", smooth: true, symbolSize: 5, data: withdrawalInsights.cumProfitTrend, lineStyle: { color: "#22d3ee", width: 2.5 }, itemStyle: { color: "#22d3ee" }, areaStyle: { color: "rgba(34, 211, 238, 0.14)" } },
+                        { name: "Cumulative withdrawn", type: "line", smooth: true, symbolSize: 5, data: withdrawalInsights.cumWithdrawnTrend, lineStyle: { color: "#f43f5e", width: 2.5 }, itemStyle: { color: "#f43f5e" }, areaStyle: { color: "rgba(244, 63, 94, 0.1)" } },
+                      ],
+                    }} style={{ height: 240, width: "100%" }} notMerge lazyUpdate />
+                  </div>
+                  <div className="analytics-investment-chart-card">
+                    <h3>Monthly profit vs withdrawals (bar chart)</h3>
+                    <p>Side-by-side comparison of monthly net trading profit and cash withdrawn</p>
+                    <EChartsChart option={{
+                      backgroundColor: "transparent",
+                      grid: { left: 12, right: 16, top: 32, bottom: 24, containLabel: true },
+                      legend: { top: 0, textStyle: { color: "#aab5c7", fontSize: 11 } },
+                      tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatCurrency(Number(v) || 0, user.currency) },
+                      dataZoom: [{ type: "inside" }],
+                      xAxis: { type: "category", data: withdrawalInsights.monthLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
+                      yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10 }, splitLine: { lineStyle: { color: "rgba(148,163,184,0.08)" } } },
+                      series: [
+                        { name: "Monthly net profit", type: "bar", barMaxWidth: 22, data: withdrawalInsights.monthlyProfitBars, itemStyle: { color: "#10b981", borderRadius: [5, 5, 0, 0] } },
+                        { name: "Withdrawn", type: "bar", barMaxWidth: 22, data: withdrawalInsights.monthlyWithdrawnBars, itemStyle: { color: "#f43f5e", borderRadius: [5, 5, 0, 0] } },
+                      ],
+                    }} style={{ height: 240, width: "100%" }} notMerge lazyUpdate />
+                  </div>
+                </>
+              ) : (
+                <p className="analytics-weekday-dialog-empty">Record trades or withdrawals to see your profit vs withdrawal graphs.</p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
 
       {showModal && (
         <div
@@ -595,8 +875,8 @@ const Withdrawals = ({ user, onSave }: Props) => {
                 </div>
 
                 <div className="form-group form-span-full" style={{ background: "rgba(52, 211, 153, 0.05)", padding: 12, borderRadius: 6, border: "1px solid rgba(52, 211, 153, 0.1)" }}>
-                  <div style={{ fontSize: 12, color: "#5e6b80", marginBottom: 4 }}>Available Balance</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#34d399" }}>
+                  <div style={{ fontSize: 10, color: "#5e6b80", marginBottom: 4 }}>Available Balance</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: "#34d399" }}>
                     {formatCurrency(availableBalance, user.currency)}
                   </div>
                 </div>

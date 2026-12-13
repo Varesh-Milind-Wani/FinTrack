@@ -4,6 +4,8 @@ import type { IncomeEntry, UserAccount } from "../types/finance";
 import { formatCurrency } from "../utils/money";
 import { useAppDialog } from "../components/AppDialog";
 import PersonalCashFlowTable from "../components/PersonalCashFlowTable";
+import RecordDataTools from "../components/RecordDataTools";
+import { mergeRecordsById } from "../utils/recordDataTransfer";
 
 interface Props {
   user: UserAccount;
@@ -25,6 +27,11 @@ const blankForm = (): IncomeForm => ({
 const Income = ({ user, onSave }: Props) => {
   const { confirm } = useAppDialog();
   const incomes = user.incomes ?? EMPTY_INCOMES;
+  const importIncomes = (incoming: IncomeEntry[]) => {
+    const existingIds = new Set(incomes.map((entry) => entry.id));
+    onSave({ ...user, incomes: mergeRecordsById(incomes, incoming) });
+    return { imported: incoming.filter((entry) => !existingIds.has(entry.id)).length, updated: incoming.filter((entry) => existingIds.has(entry.id)).length };
+  };
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<IncomeEntry | null>(null);
   const [form, setForm] = useState<IncomeForm>(blankForm);
@@ -76,7 +83,7 @@ const Income = ({ user, onSave }: Props) => {
           <h1>Income</h1>
           <p>Record and review money received, separately from your trading results.</p>
         </div>
-        <button className="primary-button" onClick={openAdd}><Plus size={16} /> Add income</button>
+        <div className="heading-actions"><RecordDataTools recordType="incomes" records={incomes} noun="income" onImport={importIncomes} /><button className="primary-button" onClick={openAdd}><Plus size={16} /> Add income</button></div>
       </div>
 
       <div className="stats-grid-three" style={{ marginBottom: 24 }}>

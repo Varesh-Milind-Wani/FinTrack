@@ -1,0 +1,830 @@
+/* =========================================
+   COMPREHENSIVE MOBILE PHONE OPTIMIZATION
+   ========================================= */
+@media (max-width: 768px) {
+
+  /* Ensure every page header clears the fixed mobile menu button cleanly */
+  .page-content>.weekday-notifications-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    min-height: 56px;
+    margin-top: 0;
+  }
+
+  .page-content>.weekday-notifications-heading> :first-child {
+    box-sizing: border-box;
+    min-width: 0;
+    flex: 1 1 100%;
+    padding-left: 58px;
+  }
+
+  .page-content>.weekday-notifications-heading> :first-child>p {
+    width: calc(100% + 58px);
+    margin-left: -58px;
+  }
+
+  .page-content,
+  .trade-signal-page {
+    padding: 12px max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)) !important;
+  }
+
+  .page-content .eyebrow,
+  .trade-signal-page .eyebrow {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 7px;
+    letter-spacing: 1.6px;
+  }
+
+  /* Transactions header & actions: clean full-width stack clearing mobile menu button */
+  .transactions-page .page-heading {
+    gap: 12px;
+  }
+
+  .transactions-page .page-heading>div:first-child {
+    box-sizing: border-box;
+    padding-left: 56px;
+  }
+
+  .transactions-page .page-heading>div:first-child>p {
+    width: calc(100% + 56px);
+    margin-left: -56px;
+  }
+
+  .transactions-page .heading-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 4px;
+  }
+
+  .transactions-page .record-data-tools {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .transactions-page .record-data-tools>button {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    padding: 0 12px !important;
+    border-radius: 12px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    font-size: 11px !important;
+  }
+
+  .transactions-page .record-data-tools>button:first-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .transactions-page .heading-actions>.primary-button {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 18px !important;
+    border-radius: 12px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+
+  /* Transactions toolbar: compact 2-column filters below search */
+  .transactions-page .enterprise-table-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .transactions-page .enterprise-table-toolbar .search-box {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .transactions-page .table-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .transactions-page .filter-group {
+    width: 100%;
+    min-width: 0;
+    flex: initial;
+  }
+
+  .transactions-page .filter-group select {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  /* Transaction List: compact native mobile card layout (no horizontal scroll) */
+  .enterprise-table-wrapper:has(.transaction-list-table) {
+    overflow-x: visible !important;
+  }
+
+  .transaction-list-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+
+  .transaction-list-table thead {
+    display: none !important;
+  }
+
+  .transaction-list-table tbody {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 12px 14px;
+  }
+
+  .transaction-list-table tbody>tr:not(.transaction-detail-row) {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 0;
+    margin-top: 0;
+    padding: 13px 14px !important;
+    border: 1px solid rgba(110, 138, 184, 0.22) !important;
+    border-radius: 14px;
+    background: linear-gradient(165deg, rgba(18, 24, 37, 0.96), rgba(11, 15, 24, 0.98)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 18px rgba(0, 0, 0, 0.16);
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-radius: 16px;
+    background: linear-gradient(155deg, rgba(22, 33, 56, 0.72), rgba(11, 17, 30, 0.88)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 22px rgba(2, 6, 18, 0.34);
+  }
+
+  .transaction-list-table tbody>tr:not(.transaction-detail-row):first-child {
+    margin-top: 0;
+  }
+
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+  }
+
+  /* Hide desktop-only columns in summary card; all appear in expanded breakdown */
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(3),
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(5),
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(6),
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(7),
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(9),
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(10) {
+    display: none !important;
+  }
+
+  /* Card Row 1: Type badge | Category | Net Amount */
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0 10px 0 8px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+    font-size: 11px !important;
+    font-weight: 600;
+    color: var(--text-2, #cbd5e1);
+  }
+
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(8) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+    font-size: 14px !important;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap !important;
+  }
+
+  /* Card Row 2 (footer): Date & Time on left | Actions on right */
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(1) {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    padding-top: 10px !important;
+    padding-right: 10px !important;
+    border-top: 1px solid rgba(110, 138, 184, 0.14) !important;
+    align-self: stretch;
+    display: flex !important;
+    align-items: center;
+  }
+
+  .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(11) {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: stretch;
+    padding-top: 10px !important;
+    border-top: 1px solid rgba(110, 138, 184, 0.14) !important;
+    align-self: stretch;
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .transaction-list-table .table-date-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .transaction-list-table .date-main {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text, #dbe4f0);
+  }
+
+  .transaction-list-table .time-sub {
+    font-size: 9px;
+    color: var(--text-3, #7c8ca6);
+  }
+
+  .transaction-list-table .transaction-note-preview {
+    font-size: 10px;
+  }
+
+  .transaction-list-table .table-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+
+  .transaction-list-table .table-btn-icon {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  /* Expanded detail row inside mobile card list */
+  .transaction-list-table tbody>tr.transaction-detail-row {
+    display: block !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .transaction-list-table tbody>tr.transaction-detail-row.is-expanded {
+    margin-top: 6px !important;
+  }
+
+  .transaction-list-table tbody>tr.transaction-detail-row>td {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .transaction-list-table .transaction-details {
+    padding: 13px;
+    border-radius: 14px;
+  }
+
+  .transaction-list-table .transaction-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .enterprise-table-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .transaction-pagination {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  /* Trade Signal Page: clean stacked actions, responsive gauge & 2-col metrics */
+  .trade-signal-page {
+    display: grid;
+    gap: 14px !important;
+  }
+
+  .trade-signal-page>.trade-signal-header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  .trade-signal-page>.trade-signal-header .trade-signal-header-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .trade-signal-page .trade-signal-window {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px !important;
+    padding: 10px 14px !important;
+  }
+
+  .trade-signal-page .trade-signal-window svg {
+    flex-shrink: 0;
+  }
+
+  .trade-signal-page .trade-signal-window span {
+    margin-right: auto;
+  }
+
+  .trade-signal-page .trade-signal-view-trades {
+    width: 100%;
+    min-height: 44px !important;
+    padding: 10px 14px !important;
+    justify-content: center;
+  }
+
+  .trade-signal-index-grid,
+  .trade-signal-insights-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .trade-signal-index-panel-heading {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .trade-signal-fear-period-filter,
+  .trade-signal-confidence-filter {
+    width: 100%;
+  }
+
+  .trade-signal-fear-period-filter select,
+  .trade-signal-confidence-filter select {
+    width: 100%;
+  }
+
+  .trade-signal-fear-display {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px !important;
+  }
+
+  .trade-signal-fear-display>svg {
+    width: min(220px, 76vw) !important;
+    height: auto !important;
+  }
+
+  .trade-signal-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .trade-signal-metric-card {
+    min-width: 0;
+    padding: 13px !important;
+  }
+
+  .trade-signal-metric-card strong {
+    font-size: clamp(16px, 5vw, 20px) !important;
+    overflow-wrap: anywhere;
+  }
+
+  .trade-signal-dialog,
+  .fear-greed-chart-dialog {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    padding: 16px !important;
+    border-radius: 16px !important;
+  }
+
+  .fear-greed-chart-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  /* Profit & Loss Page: compact 2+1 summary cards & responsive calendar */
+  .pl-page>.pl-page-header .pl-period-control {
+    width: 100%;
+  }
+
+  .pl-page>.pl-page-header .pl-period-control .period-selector {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .pl-page>.pl-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .pl-page>.pl-summary-grid>.cost-card {
+    grid-column: 1 / -1;
+  }
+
+  .pl-page>.pl-summary-grid>.pl-summary-card {
+    padding: 13px 14px !important;
+    gap: 6px !important;
+  }
+
+  .pl-page>.pl-summary-grid>.pl-summary-card .stat-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pl-page>.pl-summary-grid>.pl-summary-card .stat-value {
+    font-size: clamp(17px, 5vw, 22px) !important;
+  }
+
+  .pl-calendar-section {
+    padding: 14px 12px !important;
+  }
+
+  .pl-calendar-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .pl-calendar-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .pl-month-card .calendar-card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pl-month-card .calendar-card-content {
+    padding: 10px 8px !important;
+  }
+
+  .pl-month-card .calendar-day-cell {
+    min-height: 46px !important;
+    height: auto !important;
+    padding: 4px 2px !important;
+  }
+
+  .pl-month-card .calendar-day-cell .day-number {
+    font-size: 9px;
+  }
+
+  .pl-month-card .calendar-day-cell .day-amount {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 7px !important;
+  }
+
+  /* Analytics Page: compact filters, 2-col KPIs, 1-col insight charts */
+  .dashboard-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .analytics-pill {
+    padding: 7px 11px;
+    font-size: 10px;
+  }
+
+  .analytics-filter-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    padding: 14px !important;
+  }
+
+  .analytics-filter-bar label {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .analytics-filter-bar .analytics-compare-toggle,
+  .analytics-filter-bar .analytics-filter-result,
+  .analytics-filter-bar .analytics-filter-actions {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+
+  .analytics-kpi-grid,
+  .drawdown-summary-grid,
+  .appreciation-kpis,
+  .analytics-weekday-highlights,
+  .analytics-weekday-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .analytics-kpi-card {
+    min-width: 0;
+    padding: 13px !important;
+  }
+
+  .analytics-kpi-card strong {
+    font-size: clamp(15px, 4.8vw, 20px) !important;
+    overflow-wrap: anywhere;
+  }
+
+  .analytics-insight-grid,
+  .analytics-best-worst-grid,
+  .appreciation-chart-grid,
+  .financial-health-main,
+  .analytics-weekday-outlook {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .analytics-pnl-volatility-details,
+  .financial-health-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .financial-health-footer {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  .analytics-weekday-outlook button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .analytics-extreme-list li {
+    gap: 10px;
+  }
+
+  .analytics-extreme-copy {
+    min-width: 0;
+  }
+
+  .analytics-extreme-copy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Shared across all other pages (Expenses, Income, Reports, Investment, Settings, etc.) */
+  .expenses-page .expense-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* ChartFullscreenModal mobile optimization (up to 768px) */
+  .chart-fullscreen-overlay {
+    padding: 0 !important;
+  }
+
+  .chart-fullscreen-modal {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .chart-fullscreen-actions {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .chart-fullscreen-actions>.close-button {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .chart-time-in-outcome {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .chart-time-in-outcome>p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    gap: 10px !important;
+  }
+
+  .stats-grid .stat-card-root {
+    padding: 13px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  .stats-grid .stat-card-heading {
+    margin-bottom: 10px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .stats-grid .stat-card-heading .stat-card-title span {
+    font-size: 7.5px !important;
+    letter-spacing: 0.45px !important;
+  }
+
+  .stats-grid .stat-card-primary-value {
+    font-size: clamp(15px, 4.4vw, 19px) !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    margin-bottom: 8px !important;
+  }
+
+  .stats-grid .stat-card-secondary-metrics {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .stats-grid .stat-card-secondary-metrics > div:last-child {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+    padding-top: 8px !important;
+    border-top: 1px solid var(--border-subtle) !important;
+  }
+
+  .stats-grid .dashboard-cost-toggle {
+    font-size: 8.5px !important;
+    gap: 4px !important;
+  }
+
+  .pl-calendar-controls .period-selector {
+    width: 100%;
+  }
+
+  .daily-summary-metrics {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .analytics-weekday-highlights,
+  .analytics-weekday-summary {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 380px) {
+
+  .transaction-list-table .transaction-details-grid,
+  .trade-signal-metric-grid,
+  .pl-page>.pl-summary-grid,
+  .analytics-filter-bar,
+  .analytics-kpi-grid,
+  .drawdown-summary-grid,
+  .appreciation-kpis,
+  .expenses-page .expense-summary-grid,
+  .fear-greed-chart-summary {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .pl-page>.pl-summary-grid>.cost-card {
+    grid-column: auto;
+  }
+
+  .transactions-page .table-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .chart-fullscreen-header {
+    padding: 12px 14px !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .chart-fullscreen-actions {
+    width: 100%;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .chart-fullscreen-actions .chart-view-toggle {
+    flex: 1 1 auto;
+  }
+
+  .chart-fullscreen-actions .close-button {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    padding: 0 !important;
+  }
+
+  .chart-fullscreen-body.has-drawing-sidebar .chart-drawing-tools {
+    width: 42px !important;
+    max-width: 42px !important;
+    padding: 8px 3px !important;
+  }
+
+  .chart-fullscreen-body.has-drawing-sidebar .chart-drawing-tools button {
+    width: 34px !important;
+    min-height: 34px !important;
+    flex: 0 0 34px !important;
+  }
+
+  .chart-fullscreen-body.has-drawing-sidebar > .highcharts-react-container,
+  .chart-fullscreen-body.has-drawing-sidebar > .fullscreen-echarts-host {
+    width: calc(100% - 42px) !important;
+    margin-left: 42px !important;
+  }
+
+  .chart-fullscreen-body.has-drawing-sidebar .chart-toolbar-controls,
+  .chart-fullscreen-body .chart-toolbar-controls {
+    left: 50px !important;
+    right: 8px !important;
+    top: 8px !important;
+    max-width: calc(100% - 58px) !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 2px 0 !important;
+  }
+
+  .chart-fullscreen-body .chart-toolbar-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chart-fullscreen-body .chart-toolbar-controls > * {
+    flex: 0 0 auto !important;
+  }
+
+  .chart-fullscreen-body .chart-range-dropdown {
+    gap: 5px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+
+  .chart-fullscreen-body .chart-range-dropdown select {
+    min-width: 78px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 22px 0 9px !important;
+    font-size: 10px !important;
+  }
+
+  .chart-fullscreen-body .chart-reset-view-button,
+  .chart-fullscreen-body .chart-indicator-pill {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+
+  .chart-fullscreen-body.has-drawing-sidebar .chart-candle-readout,
+  .chart-fullscreen-body.has-drawing-sidebar .chart-candle-readout-show {
+    left: 50px !important;
+    top: 46px !important;
+    max-width: calc(100% - 60px) !important;
+  }
+}

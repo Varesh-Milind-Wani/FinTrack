@@ -299,7 +299,7 @@ const TransactionTable = ({
                   </td>
                 </tr>
                 <tr className={`transaction-detail-row ${isExpanded ? "is-expanded" : ""}`}>
-                  <td colSpan={12}>
+                  <td colSpan={11}>
                     <div className="transaction-detail-disclosure" aria-hidden={!isExpanded}>
                       <div className="transaction-detail-disclosure-inner">
                         <section className={`transaction-details ${isProfit ? "profit" : "loss"}`} aria-label="Transaction details">
@@ -344,7 +344,7 @@ const TransactionTable = ({
 
             {filteredTransactions.length === 0 && (
               <tr>
-                <td colSpan={12} className="table-empty-state">
+                <td colSpan={11} className="table-empty-state">
                   <div className="empty-state-content">
                     <Search size={32} />
                     <p>No transactions found matching your criteria.</p>

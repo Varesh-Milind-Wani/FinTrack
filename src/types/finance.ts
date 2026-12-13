@@ -161,4 +161,23 @@ export interface UserAccount {
   expenseTrackingEnabled?: boolean;
   /** Whether the default cost amount is locked */
   costLocked?: boolean;
+  /** Per-user feature enable/disable flags. Absent key = feature is ON. */
+  featureFlags?: FeatureFlags;
+}
+
+/** Keys for every toggleable module. All default to true (enabled). */
+export interface FeatureFlags {
+  transactions?: boolean;
+  tradeSignal?: boolean;
+  analytics?: boolean;
+  profitLoss?: boolean;
+  withdrawals?: boolean;
+  reports?: boolean;
+  weeklyAnalysis?: boolean;
+  investment?: boolean;
+  diversificationAnalysis?: boolean;
+  rebalancePlanner?: boolean;
+  aiAnalysis?: boolean;
+  scenarioLab?: boolean;
+  notifications?: boolean;
 }
