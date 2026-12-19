@@ -4850,10 +4850,10 @@ select.filter-dropdown:focus,
   /* Prevent smooth transitions during resize */
 }
 
-/* Maintain chart aspect ratio during resize */
+/* ECharts sets exact inline width/height on its canvas. Never override them:
+   on high-DPI phones height:auto doubles or triples the canvas and clips charts. */
 .chart-container canvas {
-  max-width: 100% !important;
-  height: auto !important;
+  max-width: none !important;
 }
 
 .chart-container svg {

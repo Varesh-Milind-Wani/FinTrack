@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
+import { highchartsThemeOptions } from "../utils/chartTheme";
+
+Highcharts.setOptions(highchartsThemeOptions);
 import {
   Activity,
   AlertTriangle,
@@ -299,7 +302,7 @@ const TradeSignal = ({ user }: { user: UserAccount }) => {
       winSharePoints.push([timestamp, winShare]);
     });
     return {
-      chart: { type: "line", backgroundColor: "transparent", height: 480, zooming: { type: "x" } },
+      chart: { type: "line", backgroundColor: "transparent", height: Math.min(520, Math.max(280, Math.round(window.innerHeight * 0.54))), zooming: { type: "x" } },
       title: { text: undefined },
       xAxis: { type: "datetime", title: { text: "Trade date" } },
       yAxis: { min: 0, max: 100, tickInterval: 20, title: { text: "Score (%)" } },
@@ -308,9 +311,9 @@ const TradeSignal = ({ user }: { user: UserAccount }) => {
       credits: { enabled: false },
       plotOptions: { series: { marker: { enabled: qualifyingTrades.length <= 40, radius: 3 } } },
       series: [
-        { type: "line", name: "Personal outcome index", data: scorePoints, color: "#22d3a6", lineWidth: 3 },
-        { type: "line", name: "Win rate", data: winRatePoints, color: "#5b7cff" },
-        { type: "line", name: "Winning P&L share", data: winSharePoints, color: "#f6c453" },
+        { type: "line", name: "Personal outcome index", data: scorePoints, color: "#22c55e", lineWidth: 3 },
+        { type: "line", name: "Win rate", data: winRatePoints, color: "#4f8cff" },
+        { type: "line", name: "Winning P&L share", data: winSharePoints, color: "#f59e0b" },
       ],
     };
   }, [analysis.fearGreedTrades, fearGreedRange]);

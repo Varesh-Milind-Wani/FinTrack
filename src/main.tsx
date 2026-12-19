@@ -8,6 +8,7 @@ import "./index.css";
 import "./enhanced.css";
 import "./redesign.css";
 import "./mobile.css";
+import "./advanced-ui.css";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

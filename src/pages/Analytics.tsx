@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import ReactECharts from "echarts-for-react";
+import * as echarts from "echarts";
+import { ECHARTS_THEME, echartsTheme, highchartsThemeOptions } from "../utils/chartTheme";
+
+Highcharts.setOptions(highchartsThemeOptions);
+echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import {
   BarChart3,
   Activity,
@@ -29,17 +34,21 @@ import { getWeekdayOutlook } from "../utils/weekdayNotifications";
 
 import type { Investment, InvestmentType, UserAccount } from "../types/finance";
 import { formatCurrency as formatAppCurrency, getCurrencyRateDate } from "../utils/money";
-const CHART_GRID_LINE_COLOR = "rgba(148, 163, 184, 0.08)";
+const CHART_GRID_LINE_COLOR = "#1b1d21";
 
 const HighchartsChart =
   (HighchartsReact as unknown as {
     default?: typeof HighchartsReact;
   }).default ?? HighchartsReact;
 
-const EChartsChart =
+const RawEChartsChart =
   (ReactECharts as unknown as {
     default?: typeof ReactECharts;
   }).default ?? ReactECharts;
+
+const EChartsChart = (props: ComponentProps<typeof RawEChartsChart>) => (
+  <RawEChartsChart theme={ECHARTS_THEME} {...props} />
+);
 
 interface Props {
   user: UserAccount;
@@ -92,8 +101,8 @@ const INVESTMENT_TYPE_LABELS: Record<InvestmentType, string> = {
 };
 
 const INVESTMENT_TYPE_COLORS: Record<InvestmentType, string> = {
-  stocks: "#60a5fa",
-  mutual_fund: "#34d399",
+  stocks: "#4f8cff",
+  mutual_fund: "#22c55e",
   crypto: "#fbbf24",
   gold: "#facc15",
   real_estate: "#a78bfa",
@@ -243,7 +252,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
     tooltip: {
       trigger: "axis",
       confine: true,
-      backgroundColor: "#0f172a",
+      backgroundColor: "#0b0c0e",
       borderColor: "rgba(34, 211, 238, 0.28)",
       textStyle: { color: "#e6edf7", fontSize: 11 },
       formatter: (params: unknown) => {
@@ -253,7 +262,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         const inv = investmentSummary.cumulativeInvested[idx] ?? 0;
         const val = investmentSummary.cumulativeValue[idx] ?? 0;
         const pnl = investmentSummary.cumulativePnl[idx] ?? 0;
-        const pnlColor = pnl >= 0 ? "#34d399" : "#fb7185";
+        const pnlColor = pnl >= 0 ? "#22c55e" : "#ef4444";
         return `<strong>${label}</strong><br/>Cumulative invested: <b>${formatMoney(inv, user.currency)}</b><br/>Cumulative value: <b>${formatMoney(val, user.currency)}</b><br/>Net P&amp;L: <b style="color:${pnlColor}">${pnl >= 0 ? "+" : ""}${formatMoney(pnl, user.currency)}</b>`;
       },
     },
@@ -277,8 +286,8 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         smooth: true,
         symbolSize: 6,
         data: investmentSummary.cumulativeInvested,
-        lineStyle: { color: "#60a5fa", width: 2.5 },
-        itemStyle: { color: "#60a5fa" },
+        lineStyle: { color: "#4f8cff", width: 2.5 },
+        itemStyle: { color: "#4f8cff" },
         areaStyle: { color: "rgba(96, 165, 250, 0.12)" },
       },
       {
@@ -287,8 +296,8 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         smooth: true,
         symbolSize: 6,
         data: investmentSummary.cumulativeValue,
-        lineStyle: { color: investmentSummary.totalPnl >= 0 ? "#34d399" : "#fb7185", width: 2.5 },
-        itemStyle: { color: investmentSummary.totalPnl >= 0 ? "#34d399" : "#fb7185" },
+        lineStyle: { color: investmentSummary.totalPnl >= 0 ? "#22c55e" : "#ef4444", width: 2.5 },
+        itemStyle: { color: investmentSummary.totalPnl >= 0 ? "#22c55e" : "#ef4444" },
         areaStyle: { color: investmentSummary.totalPnl >= 0 ? "rgba(52, 211, 153, 0.12)" : "rgba(251, 113, 133, 0.12)" },
       },
     ],
@@ -301,14 +310,14 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
       trigger: "axis",
       axisPointer: { type: "shadow" },
       confine: true,
-      backgroundColor: "#0f172a",
+      backgroundColor: "#0b0c0e",
       borderColor: "rgba(34, 211, 238, 0.28)",
       textStyle: { color: "#e6edf7", fontSize: 11 },
       formatter: (params: unknown) => {
         const list = (Array.isArray(params) ? params : []) as { dataIndex?: number }[];
         const row = investmentSummary.byType[list[0]?.dataIndex ?? 0];
         if (!row) return "";
-        const pnlColor = row.pnl >= 0 ? "#34d399" : "#fb7185";
+        const pnlColor = row.pnl >= 0 ? "#22c55e" : "#ef4444";
         return `<strong>${row.label}</strong> (${row.count})<br/>Invested: <b>${formatMoney(row.invested, user.currency)}</b><br/>Value: <b>${formatMoney(row.value, user.currency)}</b><br/>P&amp;L: <b style="color:${pnlColor}">${row.pnl >= 0 ? "+" : ""}${formatMoney(row.pnl, user.currency)}</b>`;
       },
     },
@@ -370,13 +379,13 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           return point ? `${dailyPnlVolatilityDate(point.date)}<br/>${point.direction === "up" ? "P&L up" : point.direction === "down" ? "P&L down" : "Unchanged"}: ${point.percent.toFixed(2)}%` : "";
         },
       },
-      xAxis: { type: "category", data: points.map((point) => point.date), boundaryGap: true, axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-      yAxis: { type: "value", min: 0, axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: number) => `${value}%` }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+      xAxis: { type: "category", data: points.map((point) => point.date), boundaryGap: true, axisLabel: { color: "#7f8799", fontSize: 10, formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#2a2d33" } }, axisTick: { show: false } },
+      yAxis: { type: "value", min: 0, axisLabel: { color: "#7f8799", fontSize: 10, formatter: (value: number) => `${value}%` }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
       series: [{
         name: "Daily P&L volatility",
         type: "bar",
         barMaxWidth: 18,
-        data: points.map((point) => ({ value: point.percent, itemStyle: { color: point.direction === "up" ? "#22d3a6" : point.direction === "down" ? "#fb5265" : "#94a3b8", borderRadius: [3, 3, 0, 0] } })),
+        data: points.map((point) => ({ value: point.percent, itemStyle: { color: point.direction === "up" ? "#22c55e" : point.direction === "down" ? "#ef4444" : "#94a3b8", borderRadius: [3, 3, 0, 0] } })),
       }],
     };
   }, [dailyPnlVolatilityPoints]);
@@ -460,11 +469,11 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         return date ? `<strong>${dailyPnlVolatilityDate(date)}</strong><br/>${points.map((point) => `${point.seriesName}: ${formatMoney(Number(point.value ?? 0), user.currency)}`).join("<br/>")}` : "";
       },
     },
-    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 7 } },
-    xAxis: { type: "category", data: dailyTradeVolumeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 7, interval: Math.max(0, Math.ceil(dailyTradeVolumeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 10 } },
+    xAxis: { type: "category", data: dailyTradeVolumeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 10, interval: Math.max(0, Math.ceil(dailyTradeVolumeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#2a2d33" } }, axisTick: { show: false } },
+    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 10, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
     series: [
-      { name: "Transaction volume", type: "bar", barMaxWidth: 16, itemStyle: { color: "#4d8dff", borderRadius: [3, 3, 0, 0] }, data: dailyTradeVolumeRows.map((row) => row.total) },
+      { name: "Transaction volume", type: "bar", barMaxWidth: 16, itemStyle: { color: "#4f8cff", borderRadius: [3, 3, 0, 0] }, data: dailyTradeVolumeRows.map((row) => row.total) },
     ],
   }), [dailyTradeVolumeRows, user.currency, user.displayCurrency, getCurrencyRateDate()]);
   const dailyTransactionCostRows = useMemo(() => {
@@ -491,9 +500,9 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         return date ? `<strong>${dailyPnlVolatilityDate(date)}</strong><br/>${points.map((point) => `${point.seriesName}: ${formatMoney(Number(point.value ?? 0), user.currency)}`).join("<br/>")}` : "";
       },
     },
-    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 7 } },
-    xAxis: { type: "category", data: dailyTransactionCostRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 7, interval: Math.max(0, Math.ceil(dailyTransactionCostRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 7, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 10 } },
+    xAxis: { type: "category", data: dailyTransactionCostRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 10, interval: Math.max(0, Math.ceil(dailyTransactionCostRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#2a2d33" } }, axisTick: { show: false } },
+    yAxis: { type: "value", axisLabel: { color: "#7f8799", fontSize: 10, formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
     series: [
       { name: "Transaction costs", type: "bar", barMaxWidth: 16, itemStyle: { color: "#f5a524", borderRadius: [3, 3, 0, 0] }, data: dailyTransactionCostRows.map((row) => row.total) },
     ],
@@ -510,12 +519,12 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         return date ? `<strong>${dailyPnlVolatilityDate(date)}</strong><br/>${points.map((point) => `${point.seriesName}: ${Number(point.value ?? 0)}`).join("<br/>")}` : "";
       },
     },
-    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 7 } },
-    xAxis: { type: "category", data: dailyOutcomeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 7, interval: Math.max(0, Math.ceil(dailyOutcomeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#303744" } }, axisTick: { show: false } },
-    yAxis: { type: "value", minInterval: 1, axisLabel: { color: "#7f8799", fontSize: 7 }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
+    legend: { top: 0, right: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: "#8995a8", fontSize: 10 } },
+    xAxis: { type: "category", data: dailyOutcomeRows.map((row) => row.date), axisLabel: { color: "#7f8799", fontSize: 10, interval: Math.max(0, Math.ceil(dailyOutcomeRows.length / 6) - 1), formatter: (value: string) => value.slice(5) }, axisLine: { lineStyle: { color: "#2a2d33" } }, axisTick: { show: false } },
+    yAxis: { type: "value", minInterval: 1, axisLabel: { color: "#7f8799", fontSize: 10 }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
     series: [
-      { name: "Wins", type: "bar", stack: "outcomes", barMaxWidth: 16, itemStyle: { color: "#22d3a6", borderRadius: [3, 3, 0, 0] }, data: dailyOutcomeRows.map((row) => row.wins) },
-      { name: "Losses", type: "bar", stack: "outcomes", barMaxWidth: 16, itemStyle: { color: "#fb5265", borderRadius: [3, 3, 0, 0] }, data: dailyOutcomeRows.map((row) => row.losses) },
+      { name: "Wins", type: "bar", stack: "outcomes", barMaxWidth: 16, itemStyle: { color: "#22c55e", borderRadius: [3, 3, 0, 0] }, data: dailyOutcomeRows.map((row) => row.wins) },
+      { name: "Losses", type: "bar", stack: "outcomes", barMaxWidth: 16, itemStyle: { color: "#ef4444", borderRadius: [3, 3, 0, 0] }, data: dailyOutcomeRows.map((row) => row.losses) },
     ],
   }), [dailyOutcomeRows]);
   const transactionCount = filteredTransactions.length;
@@ -948,19 +957,19 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
   const holdingsAppreciationOption = {
     backgroundColor: "transparent",
     grid: { left: 96, right: 25, top: 12, bottom: 42, containLabel: true },
-    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" }, backgroundColor: "#171b22", borderColor: "#303744", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
+    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" }, backgroundColor: "#0b0c0e", borderColor: "#2a2d33", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
       const point = (Array.isArray(params) ? params[0] : null) as { name?: string; value?: number; dataIndex?: number } | null;
       const holding = investmentAnalysis.openRanked[point?.dataIndex ?? -1];
       return holding ? `${holding.name}<br/>Unrealized P&amp;L: ${formatMoney(holding.appreciation, user.currency)}<br/>Return on cost: ${holding.returnPct.toFixed(2)}%<br/>Current value: ${formatMoney(holding.value, user.currency)}<br/>Cost basis: ${formatMoney(holding.amount, user.currency)}` : "";
     } },
     xAxis: { type: "value", axisLabel: { color: "#7f8799", formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { lineStyle: { color: "rgba(148,163,184,.08)" } } },
-    yAxis: { type: "category", inverse: true, data: investmentAnalysis.openRanked.map((holding) => holding.name), axisLabel: { color: "#aab5c7", width: 90, overflow: "truncate" }, axisLine: { lineStyle: { color: "#303744" } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 82, right: 6, top: 14, bottom: 32, containLabel: false }, xAxis: { axisLabel: { fontSize: 7, hideOverlap: true, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } }, yAxis: { axisLabel: { fontSize: 7, width: 72, margin: 7 } } } }],
-    series: [{ type: "bar", name: "Unrealized P&L", markLine: { silent: true, symbol: "none", lineStyle: { color: "#718096", type: "dashed" }, data: [{ xAxis: 0 }] }, data: investmentAnalysis.openRanked.map((holding) => ({ value: holding.appreciation, itemStyle: { color: holding.appreciation >= 0 ? "#36d399" : "#ff667d", borderRadius: [0, 4, 4, 0] } })), barMaxWidth: 16 }],
+    yAxis: { type: "category", inverse: true, data: investmentAnalysis.openRanked.map((holding) => holding.name), axisLabel: { color: "#aab5c7", width: 90, overflow: "truncate" }, axisLine: { lineStyle: { color: "#2a2d33" } } },
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 82, right: 6, top: 14, bottom: 32, containLabel: false }, xAxis: { axisLabel: { fontSize: 10, hideOverlap: true, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } }, yAxis: { axisLabel: { fontSize: 10, width: 72, margin: 7 } } } }],
+    series: [{ type: "bar", name: "Unrealized P&L", markLine: { silent: true, symbol: "none", lineStyle: { color: "#718096", type: "dashed" }, data: [{ xAxis: 0 }] }, data: investmentAnalysis.openRanked.map((holding) => ({ value: holding.appreciation, itemStyle: { color: holding.appreciation >= 0 ? "#22c55e" : "#ef4444", borderRadius: [0, 4, 4, 0] } })), barMaxWidth: 16 }],
   };
   const allocationOption = {
     backgroundColor: "transparent",
-    tooltip: { trigger: "item", backgroundColor: "#171b22", borderColor: "#303744", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
+    tooltip: { trigger: "item", backgroundColor: "#0b0c0e", borderColor: "#2a2d33", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
       const point = params as { dataIndex?: number };
       const row = investmentAnalysis.byType[point.dataIndex ?? -1];
       return row ? `${row.type.replaceAll("_", " ")}<br/>Market value: ${formatMoney(row.value, user.currency)} (${row.allocationPct.toFixed(1)}%)<br/>Cost basis: ${formatMoney(row.invested, user.currency)}<br/>Unrealized P&amp;L: ${formatMoney(row.appreciation, user.currency)}<br/>Return on cost: ${row.returnPct.toFixed(2)}%<br/>Holdings: ${row.holdingCount}` : "";
@@ -992,14 +1001,14 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           color: "#7f8799",
         },
       },
-      lineColor: "#252b36",
+      lineColor: "#24272c",
     },
     yAxis: {
       min: 0,
       title: {
         text: undefined,
       },
-      gridLineColor: "#222731",
+      gridLineColor: "#1b1d21",
       labels: {
         style: {
           color: "#7f8799",
@@ -1011,8 +1020,8 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
     },
     tooltip: {
       shared: true,
-      backgroundColor: "#171b22",
-      borderColor: "#303744",
+      backgroundColor: "#0b0c0e",
+      borderColor: "#2a2d33",
       style: {
         color: "#ffffff",
       },
@@ -1045,13 +1054,13 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
       {
         type: "column",
         name: "Profit",
-        color: "#36d399",
+        color: "#22c55e",
         data: monthlyData.map(([, values]) => values.profit),
       },
       {
         type: "column",
         name: "Loss",
-        color: "#ff5f70",
+        color: "#ef4444",
         data: monthlyData.map(([, values]) => values.loss),
       },
     ],
@@ -1061,8 +1070,8 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
     backgroundColor: "transparent",
     tooltip: {
       trigger: "item",
-      backgroundColor: "#171b22",
-      borderColor: "#303744",
+      backgroundColor: "#0b0c0e",
+      borderColor: "#2a2d33",
       textStyle: {
         color: "#ffffff",
       },
@@ -1081,7 +1090,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         radius: ["54%", "80%"],
         center: ["50%", "42%"],
         itemStyle: {
-          borderColor: "#0f1218",
+          borderColor: "#0b0c0e",
           borderWidth: 2,
         },
         label: {
@@ -1094,10 +1103,10 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                 value: item.value,
                 itemStyle: {
                   color: [
-                    "#4d8dff",
-                    "#36d399",
-                    "#f7c65f",
-                    "#ff5f70",
+                    "#4f8cff",
+                    "#22c55e",
+                    "#f59e0b",
+                    "#ef4444",
                     "#8b5cf6",
                     "#22c55e",
                   ][index % 6],
@@ -1108,7 +1117,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                   name: "No recorded expenses",
                   value: 1,
                   itemStyle: {
-                    color: "#303642",
+                    color: "#2a2d33",
                   },
                 },
               ],
@@ -1134,17 +1143,17 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           itemStyle: {
             color:
               profitableDayRate >= 60
-                ? "#36d399"
+                ? "#22c55e"
                 : profitableDayRate >= 40
-                  ? "#f7c65f"
-                  : "#ff5f70",
+                  ? "#f59e0b"
+                  : "#ef4444",
           },
         },
         axisLine: {
           roundCap: true,
           lineStyle: {
             width: 18,
-            color: [[1, "#20242d"]],
+            color: [[1, "#1b1d21"]],
           },
         },
         axisTick: {
@@ -1185,33 +1194,33 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
   const cumulativeOption = {
     backgroundColor: "transparent",
     grid: { left: 12, right: 12, top: 24, bottom: 50, containLabel: true },
-    tooltip: { trigger: "axis", backgroundColor: "#171b22", borderColor: "#303744", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
+    tooltip: { trigger: "axis", backgroundColor: "#0b0c0e", borderColor: "#2a2d33", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
       const point = (Array.isArray(params) ? params[0] : null) as { axisValue?: string; value?: number } | null;
       return `${point?.axisValue ?? ""}<br/>Cumulative P&L: ${formatMoney(Number(point?.value ?? 0), user.currency)}`;
     } },
-    xAxis: { type: "category", boundaryGap: false, data: cumulativeRows.map((row) => row.key), axisLabel: { color: "#7f8799", hideOverlap: true, interval: "auto" }, axisLine: { lineStyle: { color: "#303744" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    yAxis: { type: "value", axisLabel: { color: "#7f8799", formatter: (value: number) => formatMoney(value, user.currency) }, axisLine: { lineStyle: { color: "#303744" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 10, right: 10, top: 18, bottom: 42, containLabel: true }, xAxis: { axisLabel: { fontSize: 7, hideOverlap: true, interval: "auto", margin: 8 } }, yAxis: { axisLabel: { fontSize: 7, margin: 6 } } } }],
-    series: [{ name: "Cumulative P&L", type: "line", smooth: true, showSymbol: false, data: cumulativeRows.map((row) => row.cumulative), lineStyle: { color: "#4d8dff", width: 3 }, areaStyle: { color: "rgba(77,141,255,0.12)" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#687386", type: "dashed" }, data: [{ yAxis: 0 }] } }],
+    xAxis: { type: "category", boundaryGap: false, data: cumulativeRows.map((row) => row.key), axisLabel: { color: "#7f8799", hideOverlap: true, interval: "auto" }, axisLine: { lineStyle: { color: "#2a2d33" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
+    yAxis: { type: "value", axisLabel: { color: "#7f8799", formatter: (value: number) => formatMoney(value, user.currency) }, axisLine: { lineStyle: { color: "#2a2d33" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 10, right: 10, top: 18, bottom: 42, containLabel: true }, xAxis: { axisLabel: { fontSize: 10, hideOverlap: true, interval: "auto", margin: 8 } }, yAxis: { axisLabel: { fontSize: 10, margin: 6 } } } }],
+    series: [{ name: "Cumulative P&L", type: "line", smooth: true, showSymbol: false, data: cumulativeRows.map((row) => row.cumulative), lineStyle: { color: "#4f8cff", width: 3 }, areaStyle: { color: "rgba(79,140,255,0.14)" }, markLine: { silent: true, symbol: "none", lineStyle: { color: "#687386", type: "dashed" }, data: [{ yAxis: 0 }] } }],
   };
   const drawdownOption = {
     backgroundColor: "transparent",
     grid: { left: 12, right: 12, top: 16, bottom: 42, containLabel: true },
-    tooltip: { trigger: "axis", confine: true, backgroundColor: "#171b22", borderColor: "#303744", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
+    tooltip: { trigger: "axis", confine: true, backgroundColor: "#0b0c0e", borderColor: "#2a2d33", textStyle: { color: "#fff" }, formatter: (params: unknown) => {
       const point = (Array.isArray(params) ? params[0] : null) as { axisValue?: string; data?: { value?: number; drawdownPct?: number | null; cumulative?: number; peak?: number } } | null;
       if (!point) return "";
       const data = point.data ?? {};
       const percent = data.drawdownPct == null ? "Unavailable" : `${Math.abs(data.drawdownPct).toFixed(2)}%`;
       return `<strong>${point.axisValue ?? ""}</strong><br/>Drawdown: ${formatMoney(Math.abs(Number(data.value ?? 0)), user.currency)}<br/>Peak-equity decline: ${percent}<br/>Cumulative P&amp;L: ${formatMoney(Number(data.cumulative ?? 0), user.currency)}<br/>Previous high-water mark: ${formatMoney(Number(data.peak ?? 0), user.currency)}`;
     } },
-    xAxis: { type: "category", data: drawdownRows.map((row) => row.date), axisLabel: { color: "#7f8799", interval: Math.max(0, Math.ceil(drawdownRows.length / 10) - 1), hideOverlap: true }, axisLine: { lineStyle: { color: "#303744" } } },
+    xAxis: { type: "category", data: drawdownRows.map((row) => row.date), axisLabel: { color: "#7f8799", interval: Math.max(0, Math.ceil(drawdownRows.length / 10) - 1), hideOverlap: true }, axisLine: { lineStyle: { color: "#2a2d33" } } },
     yAxis: { type: "value", max: 0, axisLabel: { color: "#7f8799", formatter: (value: number) => formatMoney(value, user.currency) }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 42, right: 2, top: 12, bottom: 34, containLabel: false }, xAxis: { axisLabel: { fontSize: 7, margin: 6, hideOverlap: true, formatter: (value: string) => value.slice(5) } }, yAxis: { axisLabel: { fontSize: 7, margin: 4, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(Math.abs(value)) } } } }],
-    series: [{ name: "Peak-to-trough drawdown", type: "line", step: "end", showSymbol: false, data: drawdownRows.map((row) => ({ value: row.drawdown, drawdownPct: row.drawdownPct, cumulative: row.cumulative, peak: row.peak })), lineStyle: { color: "#ff667d", width: 2 }, areaStyle: { color: "rgba(255,102,125,.12)" } }],
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 42, right: 2, top: 12, bottom: 34, containLabel: false }, xAxis: { axisLabel: { fontSize: 10, margin: 6, hideOverlap: true, formatter: (value: string) => value.slice(5) } }, yAxis: { axisLabel: { fontSize: 10, margin: 4, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(Math.abs(value)) } } } }],
+    series: [{ name: "Peak-to-trough drawdown", type: "line", step: "end", showSymbol: false, data: drawdownRows.map((row) => ({ value: row.drawdown, drawdownPct: row.drawdownPct, cumulative: row.cumulative, peak: row.peak })), lineStyle: { color: "#ef4444", width: 2 }, areaStyle: { color: "rgba(239,68,68,0.14)" } }],
   };
   const weekdayOption = {
     backgroundColor: "transparent", grid: { left: 12, right: 12, top: 42, bottom: 42, containLabel: true },
-    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow", shadowStyle: { color: "rgba(148, 163, 184, .07)" } }, backgroundColor: "#111722", borderColor: "rgba(148, 163, 184, .22)", borderWidth: 1, textStyle: { color: "#e6edf7", fontSize: 11 }, formatter: (params: unknown) => {
+    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow", shadowStyle: { color: "rgba(148, 163, 184, .07)" } }, backgroundColor: "#0b0c0e", borderColor: "#2a2d33", borderWidth: 1, textStyle: { color: "#e6edf7", fontSize: 11 }, formatter: (params: unknown) => {
       const points = (Array.isArray(params) ? params : []) as { axisValue?: string; seriesName?: string; value?: number }[];
       if (!points.length) return "";
       const row = weekdayRows.find((weekday) => weekday.name.slice(0, 3) === points[0].axisValue);
@@ -1219,13 +1228,13 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         ? `<strong>${row.name}</strong><br/>Total trades: ${row.count}<br/>Winning trades: ${row.winningTrades}<br/>Losing trades: ${row.losingTrades}<br/>Active dates: ${row.activeSessions}<br/>Average trades per active date: ${row.activeSessions ? (row.count / row.activeSessions).toFixed(1) : "0.0"}`
         : `<strong>${row.name}</strong><br/>Gross profit: ${formatMoney(row.profit, user.currency)}<br/>Gross loss: ${formatMoney(-row.loss, user.currency)}<br/>Net P&amp;L after recorded costs: ${formatMoney(row.net, user.currency)}<br/>Trades: ${row.count} across ${row.activeSessions} active dates<br/>Average net per active date: ${formatMoney(row.averageDailyNet, user.currency)}<br/>Median net per active date: ${formatMoney(row.medianDailyNet, user.currency)}` : "";
     } },
-    legend: { top: 4, itemWidth: 11, itemHeight: 11, itemGap: 22, textStyle: { color: "#aab5c7", fontSize: 12, fontFamily: "Roboto, Segoe UI, Arial, sans-serif" } },
-    xAxis: { type: "category", data: weekdayRows.map((row) => row.name.slice(0, 3)), axisLabel: { color: "#a0aec0", fontSize: 12, fontFamily: "Roboto, Segoe UI, Arial, sans-serif", margin: 15 }, axisTick: { show: false }, axisLine: { lineStyle: { color: "rgba(148, 163, 184, .22)" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    yAxis: { type: "value", min: weekdayChartMode === "volume" ? 0 : undefined, axisLabel: { color: "#a0aec0", fontSize: 11, fontFamily: "Roboto, Segoe UI, Arial, sans-serif", margin: 13, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : formatMoney(value, user.currency) }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
-    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 42, bottom: 34, containLabel: false }, legend: { left: "center", itemGap: 10, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 8 } }, xAxis: { axisLabel: { fontSize: 9, margin: 8 } }, yAxis: { axisLabel: { fontSize: 7, margin: 4, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } } } }],
+    legend: { top: 4, itemWidth: 11, itemHeight: 11, itemGap: 22, textStyle: { color: "#aab5c7", fontSize: 12, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" } },
+    xAxis: { type: "category", data: weekdayRows.map((row) => row.name.slice(0, 3)), axisLabel: { color: "#a0aec0", fontSize: 12, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", margin: 15 }, axisTick: { show: false }, axisLine: { lineStyle: { color: "#2a2d33" } }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
+    yAxis: { type: "value", min: weekdayChartMode === "volume" ? 0 : undefined, axisLabel: { color: "#a0aec0", fontSize: 11, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", margin: 13, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : formatMoney(value, user.currency) }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: true, lineStyle: { color: CHART_GRID_LINE_COLOR, width: 1 } } },
+    media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 42, bottom: 34, containLabel: false }, legend: { left: "center", itemGap: 10, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } }, xAxis: { axisLabel: { fontSize: 9, margin: 8 } }, yAxis: { axisLabel: { fontSize: 10, margin: 4, formatter: (value: number) => weekdayChartMode === "volume" ? `${value}` : new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } } } }],
     series: weekdayChartMode === "volume"
-      ? [{ name: "Winning trades", type: "bar", stack: "trades", barMaxWidth: 30, data: weekdayRows.map((row) => row.winningTrades), itemStyle: { color: "#36d399", borderRadius: [4, 4, 0, 0] } }, { name: "Losing trades", type: "bar", stack: "trades", barMaxWidth: 30, data: weekdayRows.map((row) => row.losingTrades), itemStyle: { color: "#ff6478", borderRadius: [4, 4, 0, 0] } }]
-      : [{ name: "Gross profit", type: "bar", barMaxWidth: 26, data: weekdayRows.map((row) => row.profit), itemStyle: { color: "#36d399", borderRadius: [4, 4, 0, 0] } }, { name: "Gross loss", type: "bar", barMaxWidth: 26, data: weekdayRows.map((row) => -row.loss), itemStyle: { color: "#ff6478", borderRadius: [0, 0, 4, 4] } }, { name: "Net P&L", type: "line", data: weekdayRows.map((row) => row.net), symbol: "circle", symbolSize: 7, showSymbol: true, itemStyle: { color: "#4d8dff", borderColor: "#dbeafe", borderWidth: 1.5 }, lineStyle: { color: "#4d8dff", width: 2.5 }, z: 3 }],
+      ? [{ name: "Winning trades", type: "bar", stack: "trades", barMaxWidth: 30, data: weekdayRows.map((row) => row.winningTrades), itemStyle: { color: "#22c55e", borderRadius: [4, 4, 0, 0] } }, { name: "Losing trades", type: "bar", stack: "trades", barMaxWidth: 30, data: weekdayRows.map((row) => row.losingTrades), itemStyle: { color: "#ef4444", borderRadius: [4, 4, 0, 0] } }]
+      : [{ name: "Gross profit", type: "bar", barMaxWidth: 26, data: weekdayRows.map((row) => row.profit), itemStyle: { color: "#22c55e", borderRadius: [4, 4, 0, 0] } }, { name: "Gross loss", type: "bar", barMaxWidth: 26, data: weekdayRows.map((row) => -row.loss), itemStyle: { color: "#ef4444", borderRadius: [0, 0, 4, 4] } }, { name: "Net P&L", type: "line", data: weekdayRows.map((row) => row.net), symbol: "circle", symbolSize: 7, showSymbol: true, itemStyle: { color: "#4f8cff", borderColor: "#dbeafe", borderWidth: 1.5 }, lineStyle: { color: "#4f8cff", width: 2.5 }, z: 3 }],
   };
   const weekdayChartEvents = {
     click: (event: { dataIndex?: number; axisValue?: string; name?: string }) => {
@@ -1339,7 +1348,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
         <EChartsChart option={{
           backgroundColor: "transparent",
           grid: { left: 12, right: 12, top: 24, bottom: 42, containLabel: true },
-          tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" }, backgroundColor: "#111722", borderColor: "rgba(148, 163, 184, .22)", textStyle: { color: "#e6edf7" }, formatter: (params: unknown) => {
+          tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" }, backgroundColor: "#0b0c0e", borderColor: "#2a2d33", textStyle: { color: "#e6edf7" }, formatter: (params: unknown) => {
             const points = (Array.isArray(params) ? params : []) as { axisValue?: string; seriesName?: string; value?: number }[];
             const row = monthlyTradeActivity.rows.find((item) => item.month === points[0]?.axisValue);
             return row ? `<strong>${row.month}</strong><br/>Total trades: ${row.total}<br/>Winning trades: ${row.wins}<br/>Losing trades: ${row.losses}` : "";
@@ -1347,10 +1356,10 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
           legend: { top: 0, textStyle: { color: "#aab5c7" } },
           xAxis: { type: "category", data: monthlyTradeActivity.rows.map((row) => row.month), axisLabel: { color: "#8795a9", hideOverlap: true }, axisTick: { show: false }, axisLine: { lineStyle: { color: "rgba(148, 163, 184, .2)" } } },
           yAxis: { type: "value", min: 0, minInterval: 1, axisLabel: { color: "#8795a9", formatter: (value: number) => `${value}` }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
-          media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 38, bottom: 32, containLabel: false }, legend: { top: 0, left: "center", itemWidth: 10, itemHeight: 10, itemGap: 7, textStyle: { fontSize: 7 } }, xAxis: { axisLabel: { fontSize: 7, rotate: 0, hideOverlap: true, margin: 7 } }, yAxis: { axisLabel: { fontSize: 7, margin: 4 } } } }],
+          media: [{ query: { maxWidth: 520 }, option: { grid: { left: 38, right: 2, top: 38, bottom: 32, containLabel: false }, legend: { top: 0, left: "center", itemWidth: 10, itemHeight: 10, itemGap: 7, textStyle: { fontSize: 10 } }, xAxis: { axisLabel: { fontSize: 10, rotate: 0, hideOverlap: true, margin: 7 } }, yAxis: { axisLabel: { fontSize: 10, margin: 4 } } } }],
           series: [
-            { name: "Winning trades", type: "bar", stack: "volume", barMaxWidth: 28, data: monthlyTradeActivity.rows.map((row) => row.wins), itemStyle: { color: "#36d399", borderRadius: [4, 4, 0, 0] } },
-            { name: "Losing trades", type: "bar", stack: "volume", barMaxWidth: 28, data: monthlyTradeActivity.rows.map((row) => row.losses), itemStyle: { color: "#ff6478", borderRadius: [4, 4, 0, 0] } },
+            { name: "Winning trades", type: "bar", stack: "volume", barMaxWidth: 28, data: monthlyTradeActivity.rows.map((row) => row.wins), itemStyle: { color: "#22c55e", borderRadius: [4, 4, 0, 0] } },
+            { name: "Losing trades", type: "bar", stack: "volume", barMaxWidth: 28, data: monthlyTradeActivity.rows.map((row) => row.losses), itemStyle: { color: "#ef4444", borderRadius: [4, 4, 0, 0] } },
           ],
         }} style={{ height: 280, width: "100%" }} notMerge lazyUpdate />
       </ChartPanel>
@@ -1443,7 +1452,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                   background: "none",
                   border: "none",
                   cursor: "pointer",
-                  color: "#10b981",
+                  color: "#22c55e",
                 }}
                 title="Save cost"
               >
@@ -1902,7 +1911,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                     return <EChartsChart option={{
                       backgroundColor: "transparent",
                       grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
-                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => `${v}%` },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => `${v}%` },
                       dataZoom: [{ type: "inside" }],
                       xAxis: { type: "category", boundaryGap: false, data: labels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                       yAxis: { type: "value", min: 0, max: 100, axisLabel: { color: "#8795a9", fontSize: 10, formatter: "{value}%" }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
@@ -1936,7 +1945,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                     <EChartsChart option={{
                       backgroundColor: "transparent",
                       grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
-                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
                       dataZoom: [{ type: "inside" }],
                       xAxis: { type: "category", boundaryGap: false, data: dailyPnlVolatilityPoints.map((p) => p.date.slice(5)), axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                       yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
@@ -1975,11 +1984,11 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                     return <EChartsChart option={{
                       backgroundColor: "transparent",
                       grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
-                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
                       dataZoom: [{ type: "inside" }],
                       xAxis: { type: "category", boundaryGap: false, data: dailyTradeVolumeRows.map((r) => r.date.slice(5)), axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                       yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
-                      series: [{ name: "Cumulative volume", type: "line", smooth: true, symbolSize: 5, data: cumulative, lineStyle: { color: "#60a5fa", width: 2.5 }, itemStyle: { color: "#60a5fa" }, areaStyle: { color: "rgba(96, 165, 250, 0.14)" } }],
+                      series: [{ name: "Cumulative volume", type: "line", smooth: true, symbolSize: 5, data: cumulative, lineStyle: { color: "#4f8cff", width: 2.5 }, itemStyle: { color: "#4f8cff" }, areaStyle: { color: "rgba(96, 165, 250, 0.14)" } }],
                     }} style={{ height: detailChartView === "both" ? 240 : 340, width: "100%" }} notMerge lazyUpdate />;
                   })() : <p className="analytics-weekday-dialog-empty">No dated transactions to calculate volume trend yet.</p>}
                 </div>
@@ -2014,7 +2023,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                     return <EChartsChart option={{
                       backgroundColor: "transparent",
                       grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
-                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                      tooltip: { trigger: "axis", confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
                       dataZoom: [{ type: "inside" }],
                       xAxis: { type: "category", boundaryGap: false, data: dailyTransactionCostRows.map((r) => r.date.slice(5)), axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                       yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
@@ -2061,7 +2070,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                         backgroundColor: "transparent",
                         grid: { left: 12, right: 16, top: 32, bottom: 24, containLabel: true },
                         legend: { top: 0, textStyle: { color: "#aab5c7", fontSize: 11 } },
-                        tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                        tooltip: { trigger: "axis", confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
                         dataZoom: [{ type: "inside" }],
                         xAxis: { type: "category", boundaryGap: false, data: monthLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                         yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
@@ -2082,7 +2091,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                         backgroundColor: "transparent",
                         grid: { left: 12, right: 16, top: 32, bottom: 24, containLabel: true },
                         legend: { top: 0, textStyle: { color: "#aab5c7", fontSize: 11 } },
-                        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
                         dataZoom: [{ type: "inside" }],
                         xAxis: { type: "category", data: monthLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                         yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
@@ -2120,7 +2129,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                       <EChartsChart option={{
                         backgroundColor: "transparent",
                         grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
-                        tooltip: { trigger: "axis", confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => `${v}%` },
+                        tooltip: { trigger: "axis", confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => `${v}%` },
                         dataZoom: [{ type: "inside" }],
                         xAxis: { type: "category", boundaryGap: false, data: dayLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                         yAxis: { type: "value", min: 0, max: 100, axisLabel: { color: "#8795a9", fontSize: 10, formatter: "{value}%" }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },
@@ -2137,7 +2146,7 @@ const Analytics = ({ user, onSave, onOpenNotifications }: Props) => {
                       <EChartsChart option={{
                         backgroundColor: "transparent",
                         grid: { left: 12, right: 16, top: 20, bottom: 24, containLabel: true },
-                        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true, backgroundColor: "#0f172a", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
+                        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true, backgroundColor: "#0b0c0e", borderColor: "rgba(34, 211, 238, 0.28)", textStyle: { color: "#e6edf7", fontSize: 11 }, valueFormatter: (v: unknown) => formatMoney(Number(v) || 0, user.currency ?? "INR") },
                         dataZoom: [{ type: "inside" }],
                         xAxis: { type: "category", data: dayLabels, axisLabel: { color: "#8795a9", fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(148,163,184,0.2)" } }, axisTick: { show: false } },
                         yAxis: { type: "value", axisLabel: { color: "#8795a9", fontSize: 10, formatter: (v: number) => formatChartMoney(v, user.currency ?? "INR") }, splitLine: { lineStyle: { color: CHART_GRID_LINE_COLOR } } },

@@ -1,18 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BellRing, TrendingUp, CalendarDays, Clock3, Smartphone } from "lucide-react";
+import { AlertTriangle, BellRing, TrendingUp, CalendarDays, Clock3 } from "lucide-react";
 
 import type { UserAccount } from "../types/finance";
 import { getWeekdayNotificationHistory, type WeekdayNotificationRecord } from "../utils/weekdayNotifications";
 import { formatCurrency } from "../utils/money";
-import {
-  getExpenseReminderSettings,
-  getNotificationPermissionStatus,
-  isStandalonePwa,
-  requestMobileNotificationPermission,
-  saveExpenseReminderSettings,
-  showExpenseWebNotification,
-  type ExpenseReminderSettings,
-} from "../utils/expenseReminder";
 
 const NOTIFICATIONS_PER_BATCH = 10;
 
@@ -43,10 +34,6 @@ const getSimpleReminder = (item: WeekdayNotificationRecord) => {
 const Notifications = ({ user }: { user: UserAccount }) => {
   const [history, setHistory] = useState<WeekdayNotificationRecord[]>(() => getWeekdayNotificationHistory(user.id));
   const [visibleCount, setVisibleCount] = useState(NOTIFICATIONS_PER_BATCH);
-  const [reminderSettings, setReminderSettings] = useState<ExpenseReminderSettings>(() => getExpenseReminderSettings(user.id));
-  const [permissionStatus, setPermissionStatus] = useState<NotificationPermission | "unsupported">(() => getNotificationPermissionStatus());
-  const [testNoticeMessage, setTestNoticeMessage] = useState("");
-  const standalonePwa = useMemo(() => isStandalonePwa(), []);
   const orderedHistory = useMemo(
     () => [...history].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)),
     [history],
@@ -70,106 +57,6 @@ const Notifications = ({ user }: { user: UserAccount }) => {
             <div><span className="eyebrow">ACTIVITY CENTER</span><h1 id="weekday-notifications-title">Notifications</h1><p>Saved trading reminders, reflections, and prompts.</p></div>
             <div className="weekday-notifications-count"><BellRing size={15} /><span>{history.length} {history.length === 1 ? "notification" : "notifications"}</span></div>
           </header>
-
-          <section className="expense-reminder-card" aria-label="Mobile web expense reminder">
-            <div className="expense-reminder-head">
-              <div className="expense-reminder-title">
-                <span className="expense-reminder-icon"><Smartphone size={18} /></span>
-                <div>
-                  <h2>Daily expense reminder (Mobile &amp; Home Screen)</h2>
-                  <p>Get a web notification if you haven&apos;t logged any expenses for today after your reminder time.</p>
-                </div>
-              </div>
-              <span className={`expense-reminder-status ${permissionStatus}`}>
-                {permissionStatus === "granted"
-                  ? "Notifications enabled"
-                  : permissionStatus === "denied"
-                    ? "Blocked in browser"
-                    : permissionStatus === "unsupported"
-                      ? "Not supported"
-                      : "Permission needed"}
-              </span>
-            </div>
-
-            <div className="expense-reminder-controls">
-              <label className="expense-reminder-toggle">
-                <input
-                  type="checkbox"
-                  checked={reminderSettings.enabled}
-                  onChange={async (event) => {
-                    const nextEnabled = event.target.checked;
-                    if (nextEnabled && permissionStatus !== "granted") {
-                      const status = await requestMobileNotificationPermission();
-                      setPermissionStatus(status);
-                      if (status !== "granted") return;
-                    }
-                    const next = { ...reminderSettings, enabled: nextEnabled };
-                    setReminderSettings(next);
-                    saveExpenseReminderSettings(user.id, next);
-                  }}
-                />
-                <span>Enable daily expense reminder</span>
-              </label>
-
-              <label className="expense-reminder-time">
-                <span>Remind after</span>
-                <input
-                  type="time"
-                  value={reminderSettings.reminderTime}
-                  onChange={(event) => {
-                    const next = { ...reminderSettings, reminderTime: event.target.value || "21:00" };
-                    setReminderSettings(next);
-                    saveExpenseReminderSettings(user.id, next);
-                  }}
-                />
-              </label>
-
-              {permissionStatus !== "granted" && permissionStatus !== "unsupported" && (
-                <button
-                  type="button"
-                  className="primary-button"
-                  onClick={async () => {
-                    const status = await requestMobileNotificationPermission();
-                    setPermissionStatus(status);
-                  }}
-                >
-                  Enable notifications
-                </button>
-              )}
-
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={async () => {
-                  let status = permissionStatus;
-                  if (status !== "granted") {
-                    status = await requestMobileNotificationPermission();
-                    setPermissionStatus(status);
-                  }
-                  if (status !== "granted") {
-                    setTestNoticeMessage("Please allow notification permission in your browser settings first.");
-                    return;
-                  }
-                  const ok = await showExpenseWebNotification(
-                    "FinTrack Test Reminder",
-                    "This is how your daily expense reminder will appear on your phone. Tap to open Expenses.",
-                  );
-                  setTestNoticeMessage(ok ? "Test notification sent." : "Could not display notification in this browser context.");
-                }}
-              >
-                Send test notification
-              </button>
-            </div>
-
-            {testNoticeMessage && <p className="expense-reminder-feedback">{testNoticeMessage}</p>}
-
-            <p className="expense-reminder-note">
-              {standalonePwa
-                ? "Running as an installed Home Screen app. "
-                : "On iPhone (iOS 16.4+) or Android, use Add to Home Screen first so the app can show mobile notifications. "}
-              Reminders trigger automatically whenever the app is open or reopened after your reminder time. (True closed-app background push when the app is completely force-closed requires a separate Web Push backend server.)
-            </p>
-          </section>
 
           <section className="weekday-notification-log" aria-label="Notification history">
             <header className="weekday-notification-log-header">

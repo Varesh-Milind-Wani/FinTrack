@@ -1,5 +1,10 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import ReactECharts from "echarts-for-react";
+import type { ComponentProps } from "react";
+import * as echarts from "echarts";
+import { ECHARTS_THEME, echartsTheme } from "../utils/chartTheme";
+
+echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import { ChartNoAxesCombined, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleDollarSign, Landmark, Pencil, Plus, Search, SlidersHorizontal, TrendingDown, TrendingUp, Trash2, Wallet, X } from "lucide-react";
 import type { Investment, InvestmentType, UserAccount } from "../types/finance";
 import { formatCurrency, getCurrencyRateDate } from "../utils/money";
@@ -8,7 +13,11 @@ import { useAppDialog } from "../components/AppDialog";
 import { getMonthKey, getMonthLabel } from "../utils/monthLocks";
 import { fetchLatestMarketPrice, getMarketHistoryProxyUrl } from "../services/marketHistory";
 
-const EChartsChart = (ReactECharts as unknown as { default?: typeof ReactECharts }).default ?? ReactECharts;
+const RawEChartsChart = (ReactECharts as unknown as { default?: typeof ReactECharts }).default ?? ReactECharts;
+
+const EChartsChart = (props: ComponentProps<typeof RawEChartsChart>) => (
+  <RawEChartsChart theme={ECHARTS_THEME} {...props} />
+);
 // Keep each chart page readable and responsive even for very large portfolios.
 const HOLDING_COMPARISON_PAGE_SIZE = 25;
 const HOLDINGS_PAGE_SIZE = 20;

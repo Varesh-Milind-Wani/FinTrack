@@ -1,35 +1,56 @@
 import {
+  Activity,
   BarChart3,
+  BellRing,
+  ChartCandlestick,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
   CreditCard,
+  FileBarChart,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
+  PieChart,
+  PiggyBank,
+  ReceiptText,
   Settings,
+  SlidersHorizontal,
+  Sparkles,
   TrendingDown,
   TrendingUp,
-  ReceiptText,
-  MessageCircle,
-  PiggyBank,
-  FileBarChart,
-  Sparkles,
-  Activity,
-  ChartCandlestick,
-  BellRing,
-  PieChart,
-  SlidersHorizontal,
+  X,
 } from "lucide-react";
+import type { ComponentType } from "react";
 import type { FeatureFlags, UserAccount } from "../types/finance";
 import { isFeatureEnabled } from "../utils/storage";
+
+type PageKey =
+  | "dashboard"
+  | "transactions"
+  | "trade-signal"
+  | "analytics"
+  | "profitloss"
+  | "reports"
+  | "weekly-analysis"
+  | "notifications"
+  | "withdrawals"
+  | "income"
+  | "settings"
+  | "chat"
+  | "ai-analysis"
+  | "investment"
+  | "expenses"
+  | "profile"
+  | "scenario-lab"
+  | "diversification-analysis"
+  | "rebalance-planner";
 
 interface SidebarProps {
   user: UserAccount;
   featureFlags: FeatureFlags;
-  activePage: "dashboard" | "transactions" | "trade-signal" | "analytics" | "profitloss" | "reports" | "weekly-analysis" | "notifications" | "withdrawals" | "income" | "settings" | "chat" | "ai-analysis" | "investment" | "expenses" | "profile" | "scenario-lab" | "diversification-analysis" | "rebalance-planner";
-  onPageChange: (
-    page: "dashboard" | "transactions" | "trade-signal" | "analytics" | "profitloss" | "reports" | "weekly-analysis" | "notifications" | "withdrawals" | "income" | "settings" | "chat" | "ai-analysis" | "investment" | "expenses" | "profile" | "scenario-lab" | "diversification-analysis" | "rebalance-planner"
-  ) => void;
+  activePage: PageKey;
+  onPageChange: (page: PageKey) => void;
   notificationsOpen: boolean;
   unreadNotificationCount: number;
   onOpenNotifications: () => void;
@@ -37,6 +58,21 @@ interface SidebarProps {
   mobileOpen: boolean;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  onCloseMobile?: () => void;
+}
+
+interface NavItem {
+  page: PageKey;
+  label: string;
+  icon: ComponentType<{ size?: number }>;
+  visible: boolean;
+  beta?: boolean;
+  action?: "notifications";
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
 }
 
 const Sidebar = ({
@@ -51,12 +87,69 @@ const Sidebar = ({
   mobileOpen,
   collapsed,
   onToggleCollapse,
+  onCloseMobile,
 }: SidebarProps) => {
   const feat = (key: keyof FeatureFlags) => isFeatureEnabled(featureFlags, key);
+
+  const groups: NavGroup[] = [
+    {
+      label: "Overview",
+      items: [
+        { page: "dashboard", label: "Dashboard", icon: LayoutDashboard, visible: true },
+        { page: "analytics", label: "Analytics", icon: BarChart3, visible: feat("analytics") },
+      ],
+    },
+    {
+      label: "Trading",
+      items: [
+        { page: "transactions", label: "Transactions", icon: CreditCard, visible: feat("transactions") },
+        { page: "trade-signal", label: "Trade Signal", icon: Activity, visible: feat("tradeSignal") },
+        { page: "profitloss", label: "P&L", icon: TrendingUp, visible: feat("profitLoss") },
+        { page: "withdrawals", label: "Withdrawals", icon: TrendingDown, visible: feat("withdrawals") },
+        { page: "scenario-lab", label: "Scenario Lab", icon: ChartCandlestick, visible: feat("scenarioLab"), beta: true },
+      ],
+    },
+    {
+      label: "Portfolio",
+      items: [
+        { page: "investment", label: "Investment", icon: PiggyBank, visible: feat("investment") },
+        { page: "diversification-analysis", label: "Diversification", icon: PieChart, visible: feat("diversificationAnalysis") },
+        { page: "rebalance-planner", label: "Rebalancing Planner", icon: SlidersHorizontal, visible: feat("rebalancePlanner") },
+      ],
+    },
+    {
+      label: "Personal finance",
+      items: [
+        { page: "income", label: "Income", icon: CircleDollarSign, visible: true },
+        { page: "expenses", label: "Expenses", icon: ReceiptText, visible: true },
+        { page: "reports", label: "Reports", icon: FileBarChart, visible: feat("reports") },
+        { page: "weekly-analysis", label: "Weekly Analysis", icon: Activity, visible: feat("weeklyAnalysis") },
+      ],
+    },
+    {
+      label: "Assistant",
+      items: [
+        { page: "chat", label: "Chat Assistant", icon: MessageCircle, visible: true, beta: true },
+        { page: "ai-analysis", label: "AI Analysis", icon: Sparkles, visible: feat("aiAnalysis"), beta: true },
+      ],
+    },
+    {
+      label: "Workspace",
+      items: [
+        { page: "notifications", label: "Notifications", icon: BellRing, visible: feat("notifications"), action: "notifications" },
+        { page: "settings", label: "Settings", icon: Settings, visible: true },
+      ],
+    },
+  ];
+
+  const visibleGroups = groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.visible) }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <aside
       className={`sidebar ${mobileOpen ? "sidebar-open" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}
+      aria-label="Primary navigation"
     >
       <div className="brand">
         <div className="brand-logo">
@@ -64,6 +157,7 @@ const Sidebar = ({
         </div>
 
         <span>FinTrack</span>
+
         <button
           type="button"
           className="sidebar-collapse-button"
@@ -74,234 +168,69 @@ const Sidebar = ({
         >
           {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
         </button>
+
+        <button
+          type="button"
+          className="sidebar-mobile-close"
+          onClick={() => onCloseMobile?.()}
+          aria-label="Close navigation"
+        >
+          <X size={18} />
+        </button>
       </div>
 
       <nav className="sidebar-nav">
-        {/* ── Always visible core ── */}
-        <button
-          className={activePage === "dashboard" ? "nav-button active" : "nav-button"}
-          onClick={() => onPageChange("dashboard")}
-          aria-label="Dashboard"
-          title={collapsed ? "Dashboard" : undefined}
-        >
-          <LayoutDashboard size={18} />
-          <span className="nav-label">Dashboard</span>
-        </button>
+        {visibleGroups.map((group) => (
+          <div className="nav-section" key={group.label}>
+            <span className="nav-section-label">{group.label}</span>
 
-        {/* ── Toggleable modules ── */}
-        {feat("transactions") && (
-          <button
-            className={activePage === "transactions" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("transactions")}
-            aria-label="Transactions"
-            title={collapsed ? "Transactions" : undefined}
-          >
-            <CreditCard size={18} />
-            <span className="nav-label">Transactions</span>
-          </button>
-        )}
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isNotifications = item.action === "notifications";
+              const isActive = isNotifications ? notificationsOpen : activePage === item.page;
+              const handleClick = () => {
+                if (isNotifications) onOpenNotifications();
+                else onPageChange(item.page);
+                onCloseMobile?.();
+              };
 
-        {feat("tradeSignal") && (
-          <button
-            className={activePage === "trade-signal" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("trade-signal")}
-            aria-label="Trade Signal"
-            title={collapsed ? "Trade Signal" : undefined}
-          >
-            <Activity size={18} />
-            <span className="nav-label">Trade Signal</span>
-          </button>
-        )}
-
-        {feat("analytics") && (
-          <button
-            className={activePage === "analytics" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("analytics")}
-            aria-label="Analytics"
-            title={collapsed ? "Analytics" : undefined}
-          >
-            <BarChart3 size={18} />
-            <span className="nav-label">Analytics</span>
-          </button>
-        )}
-
-        {feat("profitLoss") && (
-          <button
-            className={activePage === "profitloss" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("profitloss")}
-            aria-label="Profit and Loss"
-            title={collapsed ? "P&L" : undefined}
-          >
-            <TrendingUp size={18} />
-            <span className="nav-label">P&amp;L</span>
-          </button>
-        )}
-
-        {feat("withdrawals") && (
-          <button
-            className={activePage === "withdrawals" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("withdrawals")}
-            aria-label="Withdrawals"
-            title={collapsed ? "Withdrawals" : undefined}
-          >
-            <TrendingDown size={18} />
-            <span className="nav-label">Withdrawals</span>
-          </button>
-        )}
-
-        {/* Income & Expenses are always-on (not in the toggle list) */}
-        <button
-          className={activePage === "income" ? "nav-button active" : "nav-button"}
-          onClick={() => onPageChange("income")}
-          aria-label="Income"
-          title={collapsed ? "Income" : undefined}
-        >
-          <CircleDollarSign size={18} />
-          <span className="nav-label">Income</span>
-        </button>
-
-        <button
-          className={activePage === "expenses" ? "nav-button active" : "nav-button"}
-          onClick={() => onPageChange("expenses")}
-          aria-label="Expenses"
-          title={collapsed ? "Expenses" : undefined}
-        >
-          <ReceiptText size={18} />
-          <span className="nav-label">Expenses</span>
-        </button>
-
-        {feat("reports") && (
-          <button
-            className={activePage === "reports" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("reports")}
-            aria-label="Reports"
-            title={collapsed ? "Reports" : undefined}
-          >
-            <FileBarChart size={18} />
-            <span className="nav-label">Reports</span>
-          </button>
-        )}
-
-        {feat("weeklyAnalysis") && (
-          <button
-            className={activePage === "weekly-analysis" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("weekly-analysis")}
-            aria-label="Weekly Analysis"
-            title={collapsed ? "Weekly Analysis" : undefined}
-          >
-            <Activity size={18} />
-            <span className="nav-label">Weekly Analysis</span>
-          </button>
-        )}
-
-        {feat("investment") && (
-          <button
-            className={activePage === "investment" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("investment")}
-            aria-label="Investment"
-            title={collapsed ? "Investment" : undefined}
-          >
-            <PiggyBank size={18} />
-            <span className="nav-label">Investment</span>
-          </button>
-        )}
-
-        {feat("diversificationAnalysis") && (
-          <button
-            className={activePage === "diversification-analysis" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("diversification-analysis")}
-            aria-label="Diversification Analysis"
-            title={collapsed ? "Diversification Analysis" : undefined}
-          >
-            <PieChart size={18} />
-            <span className="nav-label">Diversification Analysis</span>
-          </button>
-        )}
-
-        {feat("rebalancePlanner") && (
-          <button
-            className={activePage === "rebalance-planner" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("rebalance-planner")}
-            aria-label="Rebalancing Planner"
-            title={collapsed ? "Rebalancing Planner" : undefined}
-          >
-            <SlidersHorizontal size={18} />
-            <span className="nav-label">Rebalancing Planner</span>
-          </button>
-        )}
-
-        {/* Chat is always-on */}
-        <button
-          className={activePage === "chat" ? "nav-button active" : "nav-button"}
-          onClick={() => onPageChange("chat")}
-          aria-label="Chat Assistant"
-          title={collapsed ? "Chat Assistant · Beta" : undefined}
-        >
-          <MessageCircle size={18} />
-          <span className="nav-label">Chat Assistant</span>
-          <span className="nav-beta-badge">Beta</span>
-        </button>
-
-        {feat("aiAnalysis") && (
-          <button
-            className={activePage === "ai-analysis" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("ai-analysis")}
-            aria-label="AI Analysis"
-            title={collapsed ? "AI Analysis · Beta" : undefined}
-          >
-            <Sparkles size={18} />
-            <span className="nav-label">AI Analysis</span>
-            <span className="nav-beta-badge">Beta</span>
-          </button>
-        )}
-
-        {feat("scenarioLab") && (
-          <button
-            className={activePage === "scenario-lab" ? "nav-button active" : "nav-button"}
-            onClick={() => onPageChange("scenario-lab")}
-            aria-label="Scenario Lab"
-            title={collapsed ? "Scenario Lab · Beta" : undefined}
-          >
-            <ChartCandlestick size={18} />
-            <span className="nav-label">Scenario Lab</span>
-            <span className="nav-beta-badge">Beta</span>
-          </button>
-        )}
-
-        {feat("notifications") && (
-          <button
-            className={notificationsOpen ? "nav-button active" : "nav-button"}
-            onClick={onOpenNotifications}
-            aria-label={unreadNotificationCount ? `Notifications, ${unreadNotificationCount} unread` : "Notifications"}
-            aria-current={notificationsOpen ? "page" : undefined}
-            title={collapsed ? `Notifications${unreadNotificationCount ? ` (${unreadNotificationCount} unread)` : ""}` : undefined}
-          >
-            <BellRing size={18} />
-            <span className="nav-label">Notifications</span>
-            {unreadNotificationCount > 0 && (
-              <span className="nav-notification-badge" aria-hidden="true">
-                {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-              </span>
-            )}
-          </button>
-        )}
-
-        <button
-          className={activePage === "settings" ? "nav-button active" : "nav-button"}
-          onClick={() => onPageChange("settings")}
-          aria-label="Settings"
-          title={collapsed ? "Settings" : undefined}
-        >
-          <Settings size={18} />
-          <span className="nav-label">Settings</span>
-        </button>
+              return (
+                <button
+                  key={item.page}
+                  type="button"
+                  className={isActive ? "nav-button active" : "nav-button"}
+                  onClick={handleClick}
+                  aria-label={
+                    isNotifications && unreadNotificationCount
+                      ? `Notifications, ${unreadNotificationCount} unread`
+                      : item.label
+                  }
+                  aria-current={isActive ? "page" : undefined}
+                  title={collapsed ? item.label : undefined}
+                >
+                  <Icon size={18} />
+                  <span className="nav-label">{item.label}</span>
+                  {item.beta && <span className="nav-beta-badge">Beta</span>}
+                  {isNotifications && unreadNotificationCount > 0 && (
+                    <span className="nav-notification-badge" aria-hidden="true">
+                      {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="sidebar-bottom">
         <button
           type="button"
           className={`profile-card ${activePage === "profile" ? "active" : ""}`}
-          onClick={() => onPageChange("profile")}
+          onClick={() => {
+            onPageChange("profile");
+            onCloseMobile?.();
+          }}
           aria-label={`Open profile for ${user.name}`}
           aria-current={activePage === "profile" ? "page" : undefined}
           title={collapsed ? `Profile: ${user.name}` : undefined}
@@ -317,6 +246,7 @@ const Sidebar = ({
         </button>
 
         <button
+          type="button"
           className="logout-button"
           onClick={onLogout}
           aria-label="Logout"
@@ -326,7 +256,6 @@ const Sidebar = ({
           <span className="nav-label">Logout</span>
         </button>
       </div>
-
     </aside>
   );
 };

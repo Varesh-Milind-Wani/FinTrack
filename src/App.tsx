@@ -1,4 +1,4 @@
-import { BellRing, CircleDollarSign, Menu, X } from "lucide-react";
+import { BarChart3, Bell, BellRing, CircleDollarSign, CreditCard, LayoutDashboard, Menu, Plus, X } from "lucide-react";
 import { lazy, Suspense, useState, useEffect } from "react";
 
 import Sidebar from "./components/Sidebar";
@@ -137,6 +137,29 @@ const PAGE_LABELS: Partial<Record<AppPage, string>> = {
   "ai-analysis": "AI Analysis",
   "scenario-lab": "Scenario Lab",
   notifications: "Notifications",
+};
+
+/** Page titles for the top bar breadcrumb and mobile navigation. */
+const PAGE_TITLES: Record<AppPage, string> = {
+  dashboard: "Dashboard",
+  transactions: "Transactions",
+  "trade-signal": "Trade Signal",
+  analytics: "Analytics",
+  profitloss: "Profit & Loss",
+  reports: "Reports",
+  "weekly-analysis": "Weekly Analysis",
+  notifications: "Notifications",
+  withdrawals: "Withdrawals",
+  income: "Income",
+  settings: "Settings",
+  chat: "Chat Assistant",
+  "ai-analysis": "AI Analysis",
+  investment: "Investment",
+  expenses: "Expenses",
+  profile: "Profile",
+  "scenario-lab": "Scenario Lab",
+  "diversification-analysis": "Diversification Analysis",
+  "rebalance-planner": "Rebalancing Planner",
 };
 
 const APP_PAGES: AppPage[] = [
@@ -583,6 +606,17 @@ const App = () => {
     return isFeatureEnabled(flags, flagKey);
   };
 
+  const todayLabel = new Date().toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
+  const openNewTransaction = () => {
+    setEditingTransaction(null);
+    setModalOpen(true);
+  };
+
   return (
     <div className={`app-layout ${sidebarCollapsed ? "sidebar-is-collapsed" : ""}`}>
       <Sidebar
@@ -597,6 +631,7 @@ const App = () => {
         mobileOpen={mobileMenuOpen}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
+        onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
       {weekdayToast && <aside className={`weekday-toast ${weekdayToast.status}`} role="status" aria-live="polite">
@@ -622,16 +657,70 @@ const App = () => {
       )}
 
       <div className="app-content-shell">
+        <header className="ft-topbar">
+          <div className="ft-topbar-left">
+            <button
+              type="button"
+              className="ft-topbar-menu"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation"
+              aria-expanded={mobileMenuOpen}
+            >
+              <Menu size={20} />
+            </button>
+
+            <button
+              type="button"
+              className="ft-topbar-brand"
+              onClick={() => handlePageChange("dashboard")}
+              aria-label="FinTrack dashboard"
+            >
+              <span className="ft-topbar-logo"><CircleDollarSign size={17} /></span>
+              <span>FinTrack</span>
+            </button>
+
+            <nav className="ft-breadcrumb" aria-label="Breadcrumb">
+              <span>Workspace</span>
+              <i aria-hidden="true">/</i>
+              <strong>{PAGE_TITLES[activePage]}</strong>
+            </nav>
+          </div>
+
+          <div className="ft-topbar-right">
+            <span className="ft-topbar-date">{todayLabel}</span>
+
+            <button
+              type="button"
+              className="ft-icon-button"
+              onClick={openNotifications}
+              aria-label={unreadNotificationCount ? `Notifications, ${unreadNotificationCount} unread` : "Notifications"}
+            >
+              <Bell size={18} />
+              {unreadNotificationCount > 0 && (
+                <span className="ft-badge" aria-hidden="true">
+                  {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                </span>
+              )}
+            </button>
+
+            <button type="button" className="primary-button ft-topbar-add" onClick={openNewTransaction}>
+              <Plus size={16} />
+              <span>New transaction</span>
+            </button>
+
+            <button
+              type="button"
+              className="ft-avatar"
+              onClick={() => handlePageChange("profile")}
+              aria-label={`Open profile for ${user.name}`}
+              title={user.name}
+            >
+              {user.name.charAt(0).toUpperCase()}
+            </button>
+          </div>
+        </header>
+
       <main className="main-area">
-        <button
-          type="button"
-          className="mobile-menu-button"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={mobileMenuOpen}
-        >
-          {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
 
         <Suspense fallback={<AppLoader />}>
         {activePage === "dashboard" ? (
@@ -800,6 +889,56 @@ const App = () => {
             <span className="app-footer-copy">&copy; {new Date().getFullYear()} FinTrack. All rights reserved.</span>
           </div>
         </footer>
+
+      <nav className="ft-tabbar" aria-label="Mobile navigation">
+        <button
+          type="button"
+          className={activePage === "dashboard" ? "ft-tab active" : "ft-tab"}
+          onClick={() => handlePageChange("dashboard")}
+          aria-current={activePage === "dashboard" ? "page" : undefined}
+        >
+          <LayoutDashboard size={20} />
+          <span>Home</span>
+        </button>
+
+        <button
+          type="button"
+          className={activePage === "transactions" ? "ft-tab active" : "ft-tab"}
+          onClick={() => handlePageChange("transactions")}
+          aria-current={activePage === "transactions" ? "page" : undefined}
+        >
+          <CreditCard size={20} />
+          <span>Trades</span>
+        </button>
+
+        <button
+          type="button"
+          className="ft-tab ft-tab-add"
+          onClick={openNewTransaction}
+          aria-label="Add transaction"
+        >
+          <span className="ft-tab-add-circle"><Plus size={24} /></span>
+        </button>
+
+        <button
+          type="button"
+          className={activePage === "analytics" ? "ft-tab active" : "ft-tab"}
+          onClick={() => handlePageChange("analytics")}
+          aria-current={activePage === "analytics" ? "page" : undefined}
+        >
+          <BarChart3 size={20} />
+          <span>Insights</span>
+        </button>
+
+        <button
+          type="button"
+          className={mobileMenuOpen ? "ft-tab active" : "ft-tab"}
+          onClick={() => setMobileMenuOpen(true)}
+        >
+          <Menu size={20} />
+          <span>More</span>
+        </button>
+      </nav>
 
       {modalOpen && (
         <AddTransactionModal

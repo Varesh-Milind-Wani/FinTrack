@@ -256,7 +256,13 @@ const TransactionTable = ({
                   </td>
 
                   <td className={`numeric-cell net-amount ${isProfit ? "profit" : "loss"}`}>
-                    {isProfit ? "+" : "−"}{formatCurrency(transaction.amount, user.currency)}
+                    <span className="net-amount-figure">{isProfit ? "+" : "−"}{formatCurrency(transaction.amount, user.currency)}</span>
+                    <span
+                      className={`mobile-return-pill ${returnPercent == null ? "unavailable" : returnPercent > 0 ? "profit" : returnPercent < 0 ? "loss" : "zero"}`}
+                      title={returnPercent == null ? "Add entry price, exit price and quantity to see the return %." : `Net P&L divided by invested amount (${formatCurrency(investedAmount!, user.currency)}).`}
+                    >
+                      {returnPercent == null ? "—" : `${returnPercent > 0 ? "+" : returnPercent < 0 ? "−" : ""}${Math.abs(returnPercent).toFixed(2)}%`}
+                    </span>
                   </td>
 
                   <td className={`numeric-cell transaction-return ${returnPercent == null ? "unavailable" : returnPercent > 0 ? "profit" : returnPercent < 0 ? "loss" : "zero"}`} title={returnPercent == null ? "Return is shown when entry price, exit price, and quantity are recorded." : `Net P&L divided by invested amount (${formatCurrency(investedAmount!, user.currency)}).`}>
@@ -327,6 +333,7 @@ const TransactionTable = ({
                             {transaction.otherChargesAmount != null && <div><dt>Other charges</dt><dd>{formatCurrency(transaction.otherChargesAmount, user.currency)}</dd></div>}
                             {transaction.chargesBasis && <div><dt>Charges basis</dt><dd>{transaction.chargesBasis === "estimated" ? "Estimated" : "Manually entered"}</dd></div>}
                             <div><dt>Net amount</dt><dd>{isProfit ? "+" : "−"}{formatCurrency(transaction.amount, user.currency)}</dd></div>
+                            <div><dt>Return %</dt><dd>{returnPercent == null ? "Not recorded" : `${returnPercent > 0 ? "+" : returnPercent < 0 ? "−" : ""}${Math.abs(returnPercent).toFixed(2)}%`}</dd></div>
                             <div><dt>Balance after transaction</dt><dd>{formatCurrency(transaction.balance, user.currency)}</dd></div>
                             {tradesCount !== undefined && <div><dt>Trade count</dt><dd>{tradesCount}</dd></div>}
                             {transaction.confidenceLevel !== undefined && <div><dt>Confidence</dt><dd>{transaction.confidenceLevel}%</dd></div>}

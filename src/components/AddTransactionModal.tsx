@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowDownRight,
@@ -57,6 +57,14 @@ const AddTransactionModal = ({
   initialTransaction,
 }: Props) => {
   const isEditing = Boolean(initialTransaction);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
   const initialDate = initialTransaction
     ? new Date(initialTransaction.date)

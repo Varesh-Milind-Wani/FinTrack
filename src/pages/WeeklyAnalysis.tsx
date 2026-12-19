@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import { Activity, BarChart3, CalendarDays, ChevronLeft, ChevronRight, Download, TrendingDown, TrendingUp } from "lucide-react";
 import ReactECharts from "echarts-for-react";
+import * as echarts from "echarts";
+import { ECHARTS_THEME, echartsTheme } from "../utils/chartTheme";
+
+echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import * as XLSX from "xlsx";
 import type { UserAccount } from "../types/finance";
 import { formatCurrency, getCurrencyRateDate } from "../utils/money";
@@ -114,7 +118,7 @@ const WeeklyAnalysis = ({ user, onImportTransactions }: Props) => {
       <div className="reports-table-title"><div><h3>Weekly performance</h3><p>The chart shows cumulative net after trading costs. Personal expenses stay separate in Expense tracker.</p></div><BarChart3 size={20} /></div>
       <div className="weekly-month-filter"><label htmlFor="weekly-analysis-month">Filter by month</label><select id="weekly-analysis-month" value={selectedMonth} onChange={(event) => { setSelectedMonth(event.target.value); setCurrentPage(1); }}><option value="all">All months</option>{monthOptions.map((month) => <option key={month} value={month}>{getMonthLabel(month)}</option>)}</select><span>{selectedMonth === "all" ? "Showing all recorded months" : `Showing ${getMonthLabel(selectedMonth)}`}</span></div>
       {weeks.length ? <>
-        <div className="weekly-line-chart"><ReactECharts option={chartOption} notMerge lazyUpdate style={{ height: 360, width: "100%" }} /></div>
+        <div className="weekly-line-chart"><ReactECharts theme={ECHARTS_THEME} option={chartOption} notMerge lazyUpdate style={{ height: 360, width: "100%" }} /></div>
         <div className="reports-table-scroll"><table className="reports-table weekly-all-table"><thead><tr><th>Week</th><th>Date range</th><th>Transactions</th><th>Profit before costs</th><th>Loss before costs</th><th>Trading costs</th><th>Weekly net after costs</th><th>Cumulative net after costs</th></tr></thead><tbody>
           {pageWeeks.map((week) => { const weekIndex = weeks.findIndex((item) => item.key === week.key); const index = weekIndex + 1; const net = week.profit - week.loss - week.costs; return <tr key={week.key}><td><strong>Week {index}</strong></td><td>{dateRange(week.start, week.end)}</td><td><span className="report-transaction-count">{week.transactions}</span></td><td className="report-profit">+{formatCurrency(week.profit, user.currency)}</td><td className="report-loss">-{formatCurrency(week.loss, user.currency)}</td><td className="report-cost">-{formatCurrency(week.costs, user.currency)}</td><td className={net >= 0 ? "report-profit" : "report-loss"}>{formatCurrency(net, user.currency)}</td><td className={cumulativeNet[weekIndex] >= 0 ? "report-profit" : "report-loss"}>{formatCurrency(cumulativeNet[weekIndex] ?? 0, user.currency)}</td></tr>; })}
         </tbody></table></div>

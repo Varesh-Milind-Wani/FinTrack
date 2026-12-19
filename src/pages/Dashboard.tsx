@@ -1,10 +1,15 @@
-import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback, type ComponentProps } from "react";
 import Highcharts from "highcharts";
 import { lazy, Suspense } from "react";
 import HighchartsStock from "highcharts/highstock";
 import "highcharts/modules/accessibility";
 import HighchartsReact from "highcharts-react-official";
 import type { HighchartsReactRefObject } from "highcharts-react-official";
+import * as echarts from "echarts";
+import { ECHARTS_THEME, echartsTheme, highchartsThemeOptions } from "../utils/chartTheme";
+
+Highcharts.setOptions(highchartsThemeOptions);
+echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import ReactECharts from "echarts-for-react";
 import type { EChartsInstance } from "echarts-for-react";
 import {
@@ -37,10 +42,14 @@ const HighchartsStockChart =
     default?: typeof HighchartsReact;
   }).default ?? HighchartsReact;
 
-const EChartsChart =
+const RawEChartsChart =
   (ReactECharts as unknown as {
     default?: typeof ReactECharts;
   }).default ?? ReactECharts;
+
+const EChartsChart = (props: ComponentProps<typeof RawEChartsChart>) => (
+  <RawEChartsChart theme={ECHARTS_THEME} {...props} />
+);
 
 const chartRangeOptions = [
   { type: "day", count: 1, label: "1 day" },
@@ -312,10 +321,13 @@ const Dashboard = ({ user, onAdd }: Props) => {
   const closeFullscreenChart = useCallback(() => setFullscreenChart(null), []);
 
   useEffect(() => {
-    if (!peakTradeChart) return;
+    if (!peakTradeChart && !averageTradeChart) return;
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPeakTradeChart(null);
+      if (event.key === "Escape") {
+        setPeakTradeChart(null);
+        setAverageTradeChart(null);
+      }
     };
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", closeOnEscape);
@@ -323,7 +335,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [peakTradeChart]);
+  }, [peakTradeChart, averageTradeChart]);
 
 
   useEffect(() => {
@@ -702,8 +714,8 @@ const Dashboard = ({ user, onAdd }: Props) => {
         credits: { enabled: false },
         plotOptions: { series: { animation: false, marker: { enabled: trades.length <= 40, radius: 3 } } },
         series: [
-          { type: "line", name: `${label} per trade`, data: tradeSeries, color: tradeType === "profit" ? "#10b981" : "#ef5350" },
-          { type: "line", name: "Average profit", data: averageProfitSeries, color: "#5b7cff", lineWidth: 3, marker: { enabled: false } },
+          { type: "line", name: `${label} per trade`, data: tradeSeries, color: tradeType === "profit" ? "#22c55e" : "#ef4444" },
+          { type: "line", name: "Average profit", data: averageProfitSeries, color: "#4f8cff", lineWidth: 3, marker: { enabled: false } },
           { type: "line", name: "Average loss", data: averageLossSeries, color: "#f59e0b", lineWidth: 3, marker: { enabled: false } },
         ],
       },
@@ -738,6 +750,8 @@ const Dashboard = ({ user, onAdd }: Props) => {
     const changeValue = isProfit ? Math.max(0, peak - current) : Math.max(0, current - peak);
     const changeLabel = isProfit ? "Below peak" : "Recovered from low";
     const markerPoint = selectedPeak ? [selectedPeak] : [];
+    // Fit the dialog chart to the visible screen so the plot and x-axis are not cut off.
+    const chartHeight = Math.min(520, Math.max(260, Math.round(window.innerHeight * 0.56)));
 
     setPeakTradeChart({
       title: `Peak ${isProfit ? "Profit" : "Loss"} History`,
@@ -748,7 +762,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       changeValue,
       tradeCount: datedTrades.length,
       options: {
-        chart: { type: "line", backgroundColor: "transparent", height: 500, animation: false, zooming: { type: "x", resetButton: { relativeTo: "plotBox", position: { align: "right", verticalAlign: "top", x: -10, y: 10 } } } },
+        chart: { type: "line", backgroundColor: "transparent", height: chartHeight, animation: false, zooming: { type: "x", resetButton: { relativeTo: "plotBox", position: { align: "right", verticalAlign: "top", x: -10, y: 10 } } } },
         title: { text: undefined },
         xAxis: { type: "datetime", title: { text: "Trade date" } },
         yAxis: { title: { text: `Cumulative result (${user.displayCurrency ?? user.currency})` }, labels: { formatter: function () { return formatMoney(Number(this.value)); } }, plotLines: [{ value: 0, color: "#718096", width: 1, dashStyle: "ShortDash" }] },
@@ -757,8 +771,8 @@ const Dashboard = ({ user, onAdd }: Props) => {
         credits: { enabled: false },
         plotOptions: { series: { animation: false, marker: { enabled: datedTrades.length <= 80, radius: 3 } } },
         series: [
-          { type: "line", name: "Cumulative trade result", data: cumulativeSeries, color: "#5b7cff", lineWidth: 2 },
-          { type: "scatter", name: isProfit ? "Peak profit" : "Peak loss", data: markerPoint, color: isProfit ? "#10b981" : "#ef5350", marker: { enabled: true, radius: 7, symbol: "circle" }, zIndex: 5 },
+          { type: "line", name: "Cumulative trade result", data: cumulativeSeries, color: "#4f8cff", lineWidth: 2 },
+          { type: "scatter", name: isProfit ? "Peak profit" : "Peak loss", data: markerPoint, color: isProfit ? "#22c55e" : "#ef4444", marker: { enabled: true, radius: 7, symbol: "circle" }, zIndex: 5 },
         ],
       },
     });
@@ -1159,7 +1173,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
             label: {
               enabled: false,
               backgroundColor: "#2563eb",
-              borderColor: "#60a5fa",
+              borderColor: "#4f8cff",
               borderRadius: 4,
               borderWidth: 1,
               padding: 6,
@@ -1182,8 +1196,8 @@ const Dashboard = ({ user, onAdd }: Props) => {
         tooltip: {
           enabled: false,
           useHTML: true,
-          backgroundColor: "#171b22",
-          borderColor: "#303744",
+          backgroundColor: "#0b0c0e",
+          borderColor: "#2a2d33",
           style: {
             color: "#ffffff",
           },
@@ -1207,10 +1221,10 @@ const Dashboard = ({ user, onAdd }: Props) => {
         },
         plotOptions: {
           candlestick: {
-            color: "#673AB7",
-            upColor: "#0D9F87",
-            lineColor: "#673AB7",
-            upLineColor: "#0D9F87",
+            color: "#ef4444",
+            upColor: "#22c55e",
+            lineColor: "#ef4444",
+            upLineColor: "#22c55e",
             states: { hover: { enabled: false } },
           },
         },
@@ -1315,7 +1329,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           r: 6,
           states: {
             hover: { 
-              fill: "rgba(59, 130, 246, 0.2)",
+              fill: "#1b1d21",
               stroke: "rgba(59, 130, 246, 0.5)",
             },
             select: {
@@ -1335,7 +1349,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       navigator: {
         enabled: false,
         height: 84,
-        maskFill: "rgba(59, 130, 246, 0.12)",
+        maskFill: "#1b1d21",
         outlineColor: "rgba(59, 130, 246, 0.3)",
         margin: 20,
         handles: { 
@@ -1349,7 +1363,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           fillColor: {
             linearGradient: { x1: 0, x2: 0, y1: 0, y2: 1 },
             stops: [
-              [0, "rgba(59, 130, 246, 0.2)"],
+              [0, "#1b1d21"],
               [1, "rgba(59, 130, 246, 0.02)"],
             ],
           },
@@ -1357,16 +1371,16 @@ const Dashboard = ({ user, onAdd }: Props) => {
           lineColor: "#2563eb",
           lineWidth: 1.5,
         },
-        xAxis: { lineWidth: 1, lineColor: "rgba(59, 130, 246, 0.2)" },
-        yAxis: { lineWidth: 1, lineColor: "rgba(59, 130, 246, 0.2)" },
+        xAxis: { lineWidth: 1, lineColor: "#1b1d21" },
+        yAxis: { lineWidth: 1, lineColor: "#1b1d21" },
       },
       scrollbar: { enabled: false },
       xAxis: {
         type: "datetime",
         maxPadding: 0.1,
         ordinal: false,
-        lineColor: "rgba(59, 130, 246, 0.2)",
-        tickColor: "rgba(59, 130, 246, 0.2)",
+        lineColor: "#1b1d21",
+        tickColor: "#1b1d21",
         gridLineColor: "rgba(59, 130, 246, 0.08)",
           crosshair: {
             width: 1,
@@ -1394,7 +1408,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           label: {
             enabled: false,
             backgroundColor: "#2563eb",
-            borderColor: "#60a5fa",
+            borderColor: "#4f8cff",
             borderRadius: 4,
             borderWidth: 1,
             padding: 6,
@@ -1437,19 +1451,19 @@ const Dashboard = ({ user, onAdd }: Props) => {
           const pointLow = p.low ?? effectiveStartingBalance;
           const pointClose = p.close ?? effectiveStartingBalance;
           const isUp = pointClose >= pointOpen;
-          const changeColor = isUp ? "#10b981" : "#ef4444";
+          const changeColor = isUp ? "#22c55e" : "#ef4444";
           const changeSign = isUp ? "+" : "";
           const changePercent = pointOpen !== 0 ? ((pointClose - pointOpen) / pointOpen * 100).toFixed(1) : "0.0";
           return `
-            <div style="background:rgba(8,9,15,0.98);border:1.5px solid rgba(59,130,246,0.4);border-radius:10px;padding:14px 18px;min-width:240px;box-shadow:0 16px 48px rgba(0,0,0,0.6)">
+            <div style="background:#0b0c0e;border:1.5px solid #2a2d33;border-radius:10px;padding:14px 18px;min-width:240px;box-shadow:0 16px 48px rgba(0,0,0,0.6)">
               <div style="color:#5e6b80;font-size:8px;margin-bottom:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase">${new Date(Number(this.x ?? timestamp)).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
               <div style="display:grid;gap:8px;margin-bottom:10px">
                 <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Open</span><span style="color:#e8edf5;font-weight:700;font-size:10px">${formatMoney(pointOpen)}</span></div>
                 <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">High</span><span style="color:#10b981;font-weight:700;font-size:10px">${formatMoney(pointHigh)}</span></div>
                 <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Low</span><span style="color:#ef4444;font-weight:700;font-size:10px">${formatMoney(pointLow)}</span></div>
-                <div style="border-top:1px solid rgba(59,130,246,0.15);padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Close</span><span style="color:${changeColor};font-weight:800;font-size:11px">${formatMoney(pointClose)}</span></div>
+                <div style="border-top:1px solid #1b1d21;padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Close</span><span style="color:${changeColor};font-weight:800;font-size:11px">${formatMoney(pointClose)}</span></div>
               </div>
-              <div style="background:rgba(59,130,246,0.08);border-left:2px solid ${changeColor};padding:6px 8px;border-radius:4px;font-size:8px">
+              <div style="background:rgba(255,255,255,0.04);border-left:2px solid ${changeColor};padding:6px 8px;border-radius:4px;font-size:8px">
                 <div style="color:#9aa5ba">Change: <span style="color:${changeColor};font-weight:700">${changeSign}${formatMoney(Math.abs(pointClose - pointOpen))} (${changePercent}%)</span></div>
               </div>
             </div>`;
@@ -1457,10 +1471,10 @@ const Dashboard = ({ user, onAdd }: Props) => {
       },
       plotOptions: {
         candlestick: {
-          color: "#673AB7",
-          upColor: "#0D9F87",
-          lineColor: "#673AB7",
-          upLineColor: "#0D9F87",
+          color: "#ef4444",
+          upColor: "#22c55e",
+          lineColor: "#ef4444",
+          upLineColor: "#22c55e",
           states: { hover: { enabled: false } },
           borderRadius: 2,
           lineWidth: 1.5,
@@ -1512,8 +1526,8 @@ const Dashboard = ({ user, onAdd }: Props) => {
     },
     responsive: { rules: [{ condition: { maxWidth: 520 }, chartOptions: {
       chart: { spacing: [8, 42, 12, 4], height: 320 },
-      xAxis: { labels: { style: { fontSize: "7px" }, autoRotation: [0] } },
-      yAxis: { labels: { style: { fontSize: "7px" }, x: 0 } },
+      xAxis: { labels: { style: { fontSize: "10px" }, autoRotation: [0] } },
+      yAxis: { labels: { style: { fontSize: "10px" }, x: 0 } },
     } }] },
     title: { text: undefined },
     subtitle: { text: undefined },
@@ -1549,7 +1563,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
     },
       yAxis: {
         title: { text: undefined },
-        gridLineColor: "rgba(59, 130, 246, 0.12)",
+        gridLineColor: "#1b1d21",
         gridLineWidth: 1,
         crosshair: {
           width: 1,
@@ -1559,7 +1573,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           label: {
             enabled: false,
             backgroundColor: "#2563eb",
-            borderColor: "#60a5fa",
+            borderColor: "#4f8cff",
             borderRadius: 4,
             borderWidth: 1,
             padding: 6,
@@ -1603,9 +1617,9 @@ const Dashboard = ({ user, onAdd }: Props) => {
         const value = point ? Number(point.y) : 0;
         const change = value - user.startingBalance;
         const changePercent = user.startingBalance > 0 ? ((change / user.startingBalance) * 100).toFixed(2) : "0";
-        const changeColor = change >= 0 ? "#10b981" : "#ef4444";
+        const changeColor = change >= 0 ? "#22c55e" : "#ef4444";
         const changeIcon = change >= 0 ? "↑" : "↓";
-        return `<div style="background:rgba(8,9,15,0.98);border:2px solid rgba(59,130,246,0.6);border-radius:14px;padding:14px 18px;min-width:200px;box-shadow:0 25px 80px rgba(0,0,0,0.9),inset 0 1px 3px rgba(255,255,255,0.15)">
+        return `<div style="background:#0b0c0e;border:2px solid rgba(59,130,246,0.6);border-radius:14px;padding:14px 18px;min-width:200px;box-shadow:0 25px 80px rgba(0,0,0,0.9),inset 0 1px 3px rgba(255,255,255,0.15)">
           <div style="color:#5e6b80;font-size:9px;margin-bottom:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase">${date}</div>
           <div style="color:#60a5fa;font-size:18px;font-weight:900;letter-spacing:-0.8px;margin-bottom:10px">${formatMoney(value)}</div>
           <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:${changeColor}18;border-radius:10px;border:1.5px solid ${changeColor}40">
@@ -1648,7 +1662,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       {
         type: "areaspline",
         name: "Wealth",
-        color: "#60a5fa",
+        color: "#4f8cff",
         lineWidth: 2.2,
         shadow: {
           color: "rgba(96, 165, 250, 0.5)",
@@ -1704,7 +1718,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       top: 10,
       bottom: 38,
       containLabel: true,
-      borderColor: "rgba(59, 130, 246, 0.12)",
+      borderColor: "#1b1d21",
     },
     legend: {
       top: "bottom",
@@ -1729,7 +1743,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         label: {
           show: false,
           backgroundColor: "#1d4ed8",
-          borderColor: "#60a5fa",
+          borderColor: "#4f8cff",
           borderWidth: 1,
           borderRadius: 4,
           padding: [5, 8],
@@ -1748,20 +1762,20 @@ const Dashboard = ({ user, onAdd }: Props) => {
         const profit = Number((items[0] as { value?: [string | number, number] } | undefined)?.value?.[1] ?? 0);
         const loss   = Number((items[1] as { value?: [string | number, number] } | undefined)?.value?.[1] ?? 0);
         const net = profit - loss;
-        const netColor = net >= 0 ? "#10b981" : "#ef4444";
-        return `<div style="background:rgba(8,9,15,0.98);border:2px solid rgba(59,130,246,0.45);border-radius:12px;padding:14px 18px;min-width:220px;box-shadow:0 20px 50px rgba(0,0,0,0.7),inset 0 1px 3px rgba(255,255,255,0.12)">
+        const netColor = net >= 0 ? "#22c55e" : "#ef4444";
+        return `<div style="background:#0b0c0e;border:2px solid #2a2d33;border-radius:12px;padding:14px 18px;min-width:220px;box-shadow:0 20px 50px rgba(0,0,0,0.7),inset 0 1px 3px rgba(255,255,255,0.12)">
           <div style="color:#5e6b80;font-size:9px;margin-bottom:3px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase">${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
           <div style="color:#71809a;font-size:8px;margin-bottom:8px;font-weight:600">Profit and loss before costs</div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 0"><span style="color:#5e6b80;font-size:10px;font-weight:600">Profit</span><span style="color:#10b981;font-weight:700;font-size:11px">${formatMoney(profit)}</span></div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 0"><span style="color:#5e6b80;font-size:10px;font-weight:600">Loss</span><span style="color:#ef4444;font-weight:700;font-size:11px">${formatMoney(loss)}</span></div>
-          <div style="border-top:1.5px solid rgba(59,130,246,0.2);padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Net P&amp;L before costs</span><span style="color:${netColor};font-weight:800;font-size:11px">${formatMoney(net)}</span></div>
+          <div style="border-top:1.5px solid #1b1d21;padding-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#5e6b80;font-size:9px;font-weight:600">Net P&amp;L before costs</span><span style="color:${netColor};font-weight:800;font-size:11px">${formatMoney(net)}</span></div>
         </div>`;
       },
     },
     xAxis: {
       type: "time",
       splitLine: { show: false },
-      axisLine: { lineStyle: { color: "rgba(59, 130, 246, 0.2)", width: 1 } },
+      axisLine: { lineStyle: { color: "#1b1d21", width: 1 } },
       axisLabel: { color: "#5e6b80", fontFamily: "Inter, sans-serif", fontSize: 10, fontWeight: 600 },
       boundaryGap: false,
       axisPointer: {
@@ -1770,7 +1784,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         label: {
           show: false,
           backgroundColor: "#1d4ed8",
-          borderColor: "#60a5fa",
+          borderColor: "#4f8cff",
           borderWidth: 1,
           borderRadius: 4,
           padding: [5, 8],
@@ -1786,16 +1800,16 @@ const Dashboard = ({ user, onAdd }: Props) => {
       type: "value",
       position: "right",
       boundaryGap: [0, "15%"],
-      splitLine: { lineStyle: { color: "rgba(59, 130, 246, 0.12)", type: "dashed", width: 1 } },
+      splitLine: { lineStyle: { color: "#1b1d21", type: "dashed", width: 1 } },
       axisLabel: { color: "#5e6b80", fontFamily: "Inter, sans-serif", fontSize: 10, fontWeight: 600, formatter: (value: number) => formatMoney(value) },
-      axisLine: { lineStyle: { color: "rgba(59, 130, 246, 0.2)" } },
+      axisLine: { lineStyle: { color: "#1b1d21" } },
       axisPointer: {
         show: false,
         lineStyle: { color: "#ffffff", type: "dashed", width: 1 },
         label: {
           show: false,
           backgroundColor: "#1d4ed8",
-          borderColor: "#60a5fa",
+          borderColor: "#4f8cff",
           borderWidth: 1,
           borderRadius: 4,
           padding: [5, 8],
@@ -1805,9 +1819,9 @@ const Dashboard = ({ user, onAdd }: Props) => {
     },
     media: [{ query: { maxWidth: 520 }, option: {
       grid: { left: 8, right: 44, top: 10, bottom: 52, containLabel: false },
-      legend: { left: "center", itemGap: 16, padding: [6, 4], textStyle: { fontSize: 8 } },
-      xAxis: { axisLabel: { fontSize: 7, hideOverlap: true, margin: 7 } },
-      yAxis: { axisLabel: { fontSize: 7, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } },
+      legend: { left: "center", itemGap: 14, padding: [6, 4], textStyle: { fontSize: 11 } },
+      xAxis: { axisLabel: { fontSize: 10, hideOverlap: true, margin: 7 } },
+      yAxis: { axisLabel: { fontSize: 10, margin: 5, formatter: (value: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value) } },
     } }],
     series: [
       {
@@ -1815,16 +1829,16 @@ const Dashboard = ({ user, onAdd }: Props) => {
         type: "line",
         showSymbol: false,
         smooth: 0.8,
-        lineStyle: { width: 2.2, color: "#10b981" },
-        itemStyle: { color: "#10b981", borderWidth: 0 },
+        lineStyle: { width: 2.2, color: "#22c55e" },
+        itemStyle: { color: "#22c55e", borderWidth: 0 },
         areaStyle: {
           color: {
             type: "linear",
             x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: "rgba(16, 185, 129, 0.4)" },
-              { offset: 0.5, color: "rgba(16, 185, 129, 0.2)" },
-              { offset: 1, color: "rgba(16, 185, 129, 0.05)" },
+              { offset: 0, color: "rgba(34, 197, 94, 0.34)" },
+              { offset: 0.5, color: "rgba(34, 197, 94, 0.16)" },
+              { offset: 1, color: "rgba(34, 197, 94, 0.02)" },
             ],
           },
         },

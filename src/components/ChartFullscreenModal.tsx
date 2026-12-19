@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import { Activity, ArrowUpRight, CalendarDays, ChartCandlestick, ChevronDown, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, LineChart, Lock, Magnet, Minus, MousePointer2, MoveUpRight, Palette, Pencil, Percent, Plus, RotateCcw, Ruler, Scale, SeparatorVertical, SlidersHorizontal, Square, Trash2, TrendingUp, Type, Undo2, Unlock, X } from "lucide-react";
 import Highcharts from "highcharts";
 import HighchartsStock from "highcharts/highstock";
 import "highcharts/modules/accessibility";
 import HighchartsReact from "highcharts-react-official";
+import * as echarts from "echarts";
+import { ECHARTS_THEME, echartsTheme, highchartsThemeOptions } from "../utils/chartTheme";
+
+Highcharts.setOptions(highchartsThemeOptions);
+echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import type { HighchartsReactRefObject } from "highcharts-react-official";
 import ReactECharts from "echarts-for-react";
 import type { EChartsInstance } from "echarts-for-react";
@@ -17,10 +22,14 @@ const HighchartsChart =
     default?: typeof HighchartsReact;
   }).default ?? HighchartsReact;
 
-const EChartsChart =
+const RawEChartsChart =
   (ReactECharts as unknown as {
     default?: typeof ReactECharts;
   }).default ?? ReactECharts;
+
+const EChartsChart = (props: ComponentProps<typeof RawEChartsChart>) => (
+  <RawEChartsChart theme={ECHARTS_THEME} {...props} />
+);
 
 const chartRangeOptions = [
   { type: "day", count: 1, label: "1 day" },

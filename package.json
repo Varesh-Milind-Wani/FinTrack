@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test:volatility": "node --experimental-strip-types --test tests/volatility.test.ts",
     "lint": "oxlint",
     "preview": "vite preview",
     "predeploy": "npm run build",

@@ -362,8 +362,8 @@ const ProfitLoss = ({ user }: Props) => {
                 
                 <div className="calendar-card-content">
                   <div className="calendar-day-headers">
-                    {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(day => (
-                      <div key={day} className="calendar-day-header">{day}</div>
+                    {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+                      <div key={`${day}-${index}`} className="calendar-day-header">{day}</div>
                     ))}
                   </div>
                   

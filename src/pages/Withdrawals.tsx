@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import ReactECharts from "echarts-for-react";
+import type { ComponentProps } from "react";
+import * as echarts from "echarts";
+import { ECHARTS_THEME, echartsTheme } from "../utils/chartTheme";
+
+echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import {
   Calendar,
   Check,
@@ -28,7 +33,11 @@ import { useAppDialog } from "../components/AppDialog";
 import RecordDataTools from "../components/RecordDataTools";
 import { mergeRecordsById } from "../utils/recordDataTransfer";
 
-const EChartsChart = (ReactECharts as unknown as { default?: typeof ReactECharts }).default ?? ReactECharts;
+const RawEChartsChart = (ReactECharts as unknown as { default?: typeof ReactECharts }).default ?? ReactECharts;
+
+const EChartsChart = (props: ComponentProps<typeof RawEChartsChart>) => (
+  <RawEChartsChart theme={ECHARTS_THEME} {...props} />
+);
 
 interface Props {
   user: UserAccount;
