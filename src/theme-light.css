@@ -1,0 +1,1086 @@
+/* ============================================================================
+   FINTRACK — WHITE MODE
+   Loaded last. Applied when <html data-theme="light">.
+   Remaps the black institutional tokens to a clean white workspace and
+   restyles the shell, cards, tables, forms, dialogs and buttons.
+   ============================================================================ */
+
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --ft-black: #ffffff;
+  --ft-bg: #f5f6f8;
+  --ft-panel: #ffffff;
+  --ft-panel-2: #f7f8fa;
+  --ft-panel-3: #eef0f4;
+  --ft-line: #e4e7ec;
+  --ft-line-2: #d3d8e0;
+  --ft-line-3: #b3bbc6;
+  --ft-text: #10151c;
+  --ft-text-2: #5a6472;
+  --ft-text-3: #7b8492;
+
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --surface-3: #eef0f4;
+  --border: #e4e7ec;
+  --border-2: #d3d8e0;
+
+  --text: #10151c;
+  --text-primary: #10151c;
+  --text-2: #5a6472;
+  --text-3: #7b8492;
+
+  --bg-primary: #f5f6f8;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #eef0f4;
+  --bg-quaternary: #e4e7ec;
+  --bg-hover: #e9ecf1;
+  --text-secondary: #5a6472;
+  --text-tertiary: #7b8492;
+  --text-quaternary: #98a1ae;
+  --border-subtle: #e8ebf0;
+  --border-standard: #dde1e7;
+  --border-focus: #b9c1cc;
+
+  --green-dim: rgba(16, 163, 74, 0.1);
+  --red-dim: rgba(220, 38, 38, 0.1);
+  --blue-dim: rgba(37, 99, 235, 0.1);
+  --amber-dim: rgba(217, 119, 6, 0.12);
+
+  --grad-primary: #11161d;
+  --grad-green: #16a34a;
+  --grad-card: #ffffff;
+  --glow-green: none;
+  --glow-blue: none;
+  --glow-red: none;
+
+  --ft-glass-bg: #ffffff;
+  --ft-glass-border: #e4e7ec;
+  --ft-glass-border-hover: #cfd5de;
+  --ft-glass-shadow: 0 1px 2px rgba(16, 21, 28, 0.06);
+  --ft-input-bg: #ffffff;
+  --ft-input-border: #dde1e7;
+}
+
+/* ── Canvas ─────────────────────────────────────────────────────────────── */
+
+html[data-theme="light"],
+html[data-theme="light"] body,
+html[data-theme="light"] #root {
+  background: #f5f6f8 !important;
+  color: var(--ft-text) !important;
+}
+
+html[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse 70% 45% at 100% -10%, rgba(59, 130, 246, 0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 40% at -10% 110%, rgba(16, 185, 129, 0.06) 0%, transparent 55%),
+    #f5f6f8 !important;
+  background-attachment: fixed !important;
+}
+
+html[data-theme="light"] .main-area {
+  background: transparent !important;
+}
+
+html[data-theme="light"] ::selection {
+  background: rgba(17, 22, 29, 0.16);
+  color: #10151c;
+}
+
+html[data-theme="light"] * {
+  scrollbar-color: #cfd5de transparent;
+}
+
+html[data-theme="light"] *::-webkit-scrollbar-thumb {
+  background: #cfd5de;
+}
+
+html[data-theme="light"] :focus-visible {
+  outline-color: #94a0b0 !important;
+}
+
+/* ── Top bar ────────────────────────────────────────────────────────────── */
+
+html[data-theme="light"] .ft-topbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e4e7ec !important;
+}
+
+html[data-theme="light"] .ft-breadcrumb {
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .ft-breadcrumb i {
+  color: #c2c9d2 !important;
+}
+
+html[data-theme="light"] .ft-breadcrumb strong {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .ft-topbar-date {
+  background: #f5f6f8 !important;
+  border-color: #e4e7ec !important;
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .ft-icon-button,
+html[data-theme="light"] .ft-topbar-menu,
+html[data-theme="light"] .ft-avatar {
+  background: #ffffff !important;
+  border-color: #dfe3e9 !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .ft-icon-button:hover,
+html[data-theme="light"] .ft-avatar:hover {
+  background: #f2f4f7 !important;
+  border-color: #c7ced8 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .ft-topbar-brand {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .ft-topbar-logo {
+  background: #10151c !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .ft-badge {
+  box-shadow: 0 0 0 2px #ffffff !important;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────────────── */
+
+html[data-theme="light"] .sidebar {
+  background: #fbfbfc !important;
+  border-right: 1px solid #e4e7ec !important;
+}
+
+html[data-theme="light"] .sidebar .brand {
+  border-bottom-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .sidebar .brand > span {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .sidebar .brand-logo {
+  background: #10151c !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .sidebar .sidebar-collapse-button {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .sidebar .sidebar-collapse-button:hover {
+  background: #f1f3f6 !important;
+  border-color: #c7ced8 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .sidebar-mobile-close {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .nav-section-label {
+  color: #8b95a3 !important;
+}
+
+html[data-theme="light"] .nav-section-label::after {
+  background: #e8ebf0 !important;
+}
+
+html[data-theme="light"] .sidebar .nav-button {
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .sidebar .nav-button svg {
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .sidebar .nav-button:hover {
+  color: #10151c !important;
+  background: #f0f2f5 !important;
+}
+
+html[data-theme="light"] .sidebar .nav-button:hover svg {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .sidebar .nav-button.active {
+  color: #10151c !important;
+  background: #e9ecf1 !important;
+}
+
+html[data-theme="light"] .sidebar .nav-button.active::before {
+  background: #10151c !important;
+}
+
+html[data-theme="light"] .sidebar .nav-button.active svg {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .sidebar .nav-beta-badge {
+  border-color: #dfe3e9 !important;
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .sidebar-bottom {
+  border-top-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .sidebar .profile-card {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .sidebar .profile-card:hover,
+html[data-theme="light"] .sidebar .profile-card.active {
+  background: #f2f4f7 !important;
+  border-color: #cfd5de !important;
+}
+
+html[data-theme="light"] .sidebar .profile-avatar {
+  background: #e9ecf1 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .sidebar .profile-info strong {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .sidebar .profile-info span {
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .sidebar .logout-button {
+  border-color: #e4e7ec !important;
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .sidebar .logout-button:hover {
+  background: #f2f4f7 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .app-footer {
+  background: #ffffff !important;
+  border-top-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .app-footer-mark {
+  background: #f2f4f7 !important;
+  border-color: #e4e7ec !important;
+  color: #48515f !important;
+}
+
+/* ── Typography ─────────────────────────────────────────────────────────── */
+
+html[data-theme="light"] .main-area h1,
+html[data-theme="light"] .main-area h2,
+html[data-theme="light"] .main-area h3,
+html[data-theme="light"] .main-area h4,
+html[data-theme="light"] .chart-panel-header h3 {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .chart-panel-header p,
+html[data-theme="light"] .stats-grid .stat-card-root .stat-card-title span,
+html[data-theme="light"] .page-content .eyebrow,
+html[data-theme="light"] .trade-signal-page .eyebrow {
+  color: #6c7686 !important;
+}
+
+html[data-theme="light"] .page-heading p,
+html[data-theme="light"] .dashboard-header p,
+html[data-theme="light"] .trade-signal-header p,
+html[data-theme="light"] .pl-page-header p,
+html[data-theme="light"] .settings-header-info p,
+html[data-theme="light"] .scenario-lab-header p {
+  color: #5a6472 !important;
+}
+
+/* ── Surfaces & cards ───────────────────────────────────────────────────── */
+
+html[data-theme="light"] .stats-grid .stat-card-root:hover {
+  background: #f7f8fa !important;
+  border-color: #d3d8e0 !important;
+}
+
+html[data-theme="light"] .stat-icon,
+html[data-theme="light"] .stat-card-root .stat-card-heading > div,
+html[data-theme="light"] .storage-icon,
+html[data-theme="light"] .dashboard-risk-guard-icon,
+html[data-theme="light"] .dashboard-weekday-reminder-icon {
+  background: #f2f4f7 !important;
+  border-color: #e4e7ec !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .dashboard-risk-guard-track {
+  background: #e8ebf0 !important;
+}
+
+html[data-theme="light"] .enterprise-table-container,
+html[data-theme="light"] .enterprise-table-card,
+html[data-theme="light"] .table-wrapper {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .enterprise-table-toolbar,
+html[data-theme="light"] .enterprise-table thead th,
+html[data-theme="light"] .enterprise-table-footer,
+html[data-theme="light"] .cost-table-footer {
+  background: #f7f8fa !important;
+  color: #6c7686 !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .enterprise-table tbody tr {
+  border-bottom-color: #eef0f4 !important;
+}
+
+html[data-theme="light"] .enterprise-table tbody tr:hover,
+html[data-theme="light"] .main-area tbody tr:hover {
+  background: #f5f7fa !important;
+}
+
+html[data-theme="light"] .main-area table {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .main-area thead th {
+  background: #f7f8fa !important;
+  color: #6c7686 !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .main-area td {
+  border-color: #eef0f4 !important;
+}
+
+html[data-theme="light"] .profile-account-note > div {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .profile-account-note span {
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .profile-account-note strong {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .trade-signal-index-panel,
+html[data-theme="light"] .trade-signal-index-period,
+html[data-theme="light"] .trade-signal-view-trades,
+html[data-theme="light"] .trade-signal-window {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .trade-signal-index-period {
+  background: #f2f4f7 !important;
+  color: #48515f !important;
+}
+
+/* ── Forms & inputs ─────────────────────────────────────────────────────── */
+
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background-color: #ffffff !important;
+  border-color: #dde1e7 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: #98a1ae !important;
+}
+
+html[data-theme="light"] select option {
+  background: #ffffff !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .form-grid input:focus,
+html[data-theme="light"] .form-grid select:focus,
+html[data-theme="light"] .form-grid textarea:focus,
+html[data-theme="light"] .auth-form input:focus,
+html[data-theme="light"] .search-box.shared-black-search:focus-within,
+html[data-theme="light"] .filter-group:focus-within {
+  border-color: #9aa5b5 !important;
+  box-shadow: 0 0 0 3px rgba(17, 22, 29, 0.06) !important;
+}
+
+html[data-theme="light"] .search-box,
+html[data-theme="light"] .filter-group,
+html[data-theme="light"] .period-selector {
+  background: #ffffff !important;
+  border-color: #dde1e7 !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .search-box input {
+  background: transparent !important;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+
+html[data-theme="light"] .primary-button {
+  background: #11161d !important;
+  border-color: #11161d !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .primary-button:hover:not(:disabled) {
+  background: #232a33 !important;
+  border-color: #232a33 !important;
+  box-shadow: 0 6px 18px rgba(16, 21, 28, 0.16) !important;
+}
+
+html[data-theme="light"] .secondary-button {
+  background: #ffffff !important;
+  border-color: #dde1e7 !important;
+  color: #3d4654 !important;
+}
+
+html[data-theme="light"] .secondary-button:hover {
+  background: #f2f4f7 !important;
+  border-color: #c7ced8 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .table-btn-icon,
+html[data-theme="light"] .pagination-button {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .pagination-button:hover:not(:disabled) {
+  background: #f2f4f7 !important;
+  border-color: #c7ced8 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .close-button {
+  background: #f2f4f7 !important;
+  border-color: #e4e7ec !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .close-button:hover {
+  background: #e8ebf0 !important;
+  color: #10151c !important;
+}
+
+/* ── Dialogs, modals, toasts ────────────────────────────────────────────── */
+
+html[data-theme="light"] .modal-overlay,
+html[data-theme="light"] .app-dialog-backdrop,
+html[data-theme="light"] .chart-fullscreen-overlay,
+html[data-theme="light"] .ai-review-overlay,
+html[data-theme="light"] .analytics-weekday-dialog-backdrop,
+html[data-theme="light"] .cashflow-analytics-overlay,
+html[data-theme="light"] .average-trade-dialog-backdrop,
+html[data-theme="light"] .peak-trade-dialog-backdrop,
+html[data-theme="light"] .daily-pnl-dialog-backdrop,
+html[data-theme="light"] .fear-greed-chart-backdrop,
+html[data-theme="light"] .ft-map-overlay {
+  background: rgba(17, 22, 29, 0.45) !important;
+}
+
+html[data-theme="light"] .modal-card,
+html[data-theme="light"] .transaction-modal,
+html[data-theme="light"] .expense-modal,
+html[data-theme="light"] .lend-modal,
+html[data-theme="light"] .app-dialog,
+html[data-theme="light"] .ai-review-dialog,
+html[data-theme="light"] .chart-tool-dialog,
+html[data-theme="light"] .transaction-modal .modal-header,
+html[data-theme="light"] .daily-summary-dialog,
+html[data-theme="light"] .analytics-weekday-dialog,
+html[data-theme="light"] .cashflow-analytics-dialog,
+html[data-theme="light"] .average-trade-dialog,
+html[data-theme="light"] .peak-trade-dialog,
+html[data-theme="light"] .daily-pnl-dialog,
+html[data-theme="light"] .fear-greed-chart-dialog,
+html[data-theme="light"] .ft-map-dialog,
+html[data-theme="light"] .weekly-analysis-dialog {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+  box-shadow: 0 24px 64px rgba(16, 21, 28, 0.18) !important;
+}
+
+html[data-theme="light"] .modal-header,
+html[data-theme="light"] .modal-footer {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .weekday-toast {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+  box-shadow: 0 16px 40px rgba(16, 21, 28, 0.14) !important;
+}
+
+/* ── Auth screens ───────────────────────────────────────────────────────── */
+
+html[data-theme="light"] .auth-page {
+  background:
+    radial-gradient(ellipse 60% 50% at 10% -10%, rgba(59, 130, 246, 0.1) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 100% 110%, rgba(16, 185, 129, 0.08) 0%, transparent 60%),
+    #f5f6f8 !important;
+}
+
+html[data-theme="light"] .auth-card {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+  box-shadow: 0 20px 60px rgba(16, 21, 28, 0.1) !important;
+}
+
+/* ── Personal cash flow / expense summary ───────────────────────────────── */
+
+html[data-theme="light"] .personal-cashflow-card {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .personal-cashflow-header h2 {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .personal-cashflow-header .eyebrow {
+  color: #2563eb !important;
+}
+
+html[data-theme="light"] .personal-cashflow-header p,
+html[data-theme="light"] .personal-cashflow-count,
+html[data-theme="light"] .personal-cashflow-card .expense-pagination {
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .personal-cashflow-card .expense-pagination button {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .expense-toolbar.personal-cashflow-toolbar,
+html[data-theme="light"] .expense-toolbar {
+  background: #f7f8fa !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .cashflow-analytics-card-icon {
+  background: rgba(239, 68, 68, 0.1) !important;
+  border-color: rgba(239, 68, 68, 0.22) !important;
+  color: #dc2626 !important;
+}
+
+/* ── Dashboard, P&L, withdrawals, trade signal ──────────────────────────── */
+
+html[data-theme="light"] .chart-range-dropdown select,
+html[data-theme="light"] .dashboard-overview-chart .chart-range-dropdown select {
+  background: #ffffff !important;
+  border-color: #dde1e7 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .calendar-legend {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .trade-signal-action {
+  background: #f4f7fb !important;
+  border-color: #e4e7ec !important;
+  color: #33404f !important;
+}
+
+html[data-theme="light"] .withdrawal-suggestion-grid article {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+/* ── Lend ───────────────────────────────────────────────────────────────── */
+
+html[data-theme="light"] .lend-panel {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .lend-toolbar,
+html[data-theme="light"] .lend-row {
+  border-color: #eef0f4 !important;
+}
+
+html[data-theme="light"] .lend-search {
+  background: #ffffff !important;
+  border-color: #dde1e7 !important;
+  color: #6c7686 !important;
+}
+
+html[data-theme="light"] .lend-search input {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .lend-status-filter {
+  background: #f2f4f7 !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .lend-status-filter button {
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .lend-status-filter button.active {
+  background: #ffffff !important;
+  color: #10151c !important;
+}
+
+/* ── Chat, notifications, scenario lab ──────────────────────────────────── */
+
+html[data-theme="light"] .chat-container,
+html[data-theme="light"] .chat-premium-container,
+html[data-theme="light"] .chat-input-area {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .chat-container {
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .chat-assistant-status {
+  background: #f7f8fa !important;
+  border-color: #e4e7ec !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .chat-suggestions {
+  background: #f2f7ff !important;
+  border-color: #dbe7fb !important;
+  color: #33404f !important;
+}
+
+html[data-theme="light"] .chat-capability-strip > span {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .chat-capability-strip b {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .chat-capability-strip small {
+  color: #6c7686 !important;
+}
+
+html[data-theme="light"] .chat-message.assistant .chat-bubble {
+  background: #f7f8fa !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .chat-bubble,
+html[data-theme="light"] .chat-bubble p {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .chat-bubble-author {
+  color: #2563eb !important;
+}
+
+html[data-theme="light"] .chat-time,
+html[data-theme="light"] .chat-input-hint {
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .suggestion-btn {
+  background: #f2f7ff !important;
+  border-color: #dbe7fb !important;
+  color: #1d4ed8 !important;
+}
+
+html[data-theme="light"] .suggestion-btn:hover {
+  background: #e6f0ff !important;
+  border-color: #bcd4f7 !important;
+}
+
+html[data-theme="light"] .chat-input-wrapper textarea {
+  background: #f7f8fa !important;
+  border-color: #dde1e7 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .weekday-notification-log-item,
+html[data-theme="light"] .weekday-notification-log-item:last-child {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .weekday-notification-log-header h2 {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .weekday-notification-log-header p,
+html[data-theme="light"] .weekday-notification-log-header > span {
+  color: #6c7686 !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .scenario-lab-average-rate,
+html[data-theme="light"] .scenario-lab-assumptions {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .lend-empty {
+  color: #6c7686 !important;
+}
+
+html[data-theme="light"] .lend-empty strong {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .lend-empty p {
+  color: #5a6472 !important;
+}
+
+/* ── Checkboxes & small pills ───────────────────────────────────────────── */
+
+html[data-theme="light"] input[type="checkbox"],
+html[data-theme="light"] input[type="radio"] {
+  accent-color: #11161d;
+}
+
+html[data-theme="light"] .analytics-pill {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .analytics-detail-view-toggle button.active {
+  background: #eef1f5 !important;
+  border-color: #d3d8e0 !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .analytics-filter-bar,
+html[data-theme="light"] .analytics-investment-chart-card,
+html[data-theme="light"] .cashflow-chart-card,
+html[data-theme="light"] .cashflow-analytics-card,
+html[data-theme="light"] .cashflow-kpi,
+html[data-theme="light"] .analytics-investment-kpi-card {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .cashflow-analytics-card.is-expense,
+html[data-theme="light"] .cashflow-analytics-card-cta {
+  background: #f7f8fa !important;
+  border-color: #e4e7ec !important;
+}
+
+/* ── Settings page ──────────────────────────────────────────────────────── */
+
+html[data-theme="light"] .settings-header-stats .settings-stat-chip,
+html[data-theme="light"] .settings-tab-bar {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .settings-stat-chip svg {
+  background: #eef2f8 !important;
+  color: #2563eb !important;
+}
+
+html[data-theme="light"] .settings-stat-chip small {
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .settings-stat-chip strong {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .settings-tab-btn {
+  color: #5a6472 !important;
+}
+
+html[data-theme="light"] .settings-tab-btn:hover {
+  color: #10151c !important;
+  background: #f2f4f7 !important;
+}
+
+html[data-theme="light"] .settings-tab-btn.active {
+  color: #10151c !important;
+  border-color: #d3d8e0 !important;
+  background: #eef1f5 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .settings-tab-btn.active svg {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .settings-card-icon-wrap.accent-blue,
+html[data-theme="light"] .settings-card-icon-wrap.accent-purple,
+html[data-theme="light"] .settings-card-icon-wrap.accent-green,
+html[data-theme="light"] .settings-card-icon-wrap.accent-amber {
+  background: #f2f4f7 !important;
+  border-color: #e4e7ec !important;
+  color: #33404f !important;
+}
+
+html[data-theme="light"] .settings-balance-big {
+  background:
+    radial-gradient(110% 110% at 10% 0%, rgba(0, 229, 160, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(0, 229, 160, 0.08), rgba(0, 229, 160, 0.03)) !important;
+  border-color: rgba(0, 180, 126, 0.28) !important;
+}
+
+html[data-theme="light"] .settings-balance-label {
+  color: #0d7a5b !important;
+}
+
+html[data-theme="light"] .settings-page .settings-balance-value strong {
+  color: #0d382c !important;
+}
+
+html[data-theme="light"] .settings-page .settings-icon-button,
+html[data-theme="light"] .settings-overview-stat {
+  border-color: #e4e7ec !important;
+  background: #ffffff !important;
+  color: #48515f !important;
+}
+
+html[data-theme="light"] .settings-overview-stat span {
+  color: #7b8492 !important;
+}
+
+html[data-theme="light"] .settings-overview-stat strong {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .settings-page .balance-unlock-form,
+html[data-theme="light"] .settings-toggle-row {
+  background: #f7f8fa !important;
+  border-color: #e4e7ec !important;
+}
+
+html[data-theme="light"] .page-content.settings-page .settings-save-bar {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  box-shadow: 0 8px 20px rgba(16, 21, 28, 0.06) !important;
+}
+
+html[data-theme="light"] .settings-field-help,
+html[data-theme="light"] .settings-toggle-info span {
+  color: #6c7686 !important;
+}
+
+html[data-theme="light"] .settings-toggle-info strong {
+  color: #10151c !important;
+}
+
+html[data-theme="light"] .settings-lock-button.unlocked {
+  color: #067a55 !important;
+  background: rgba(0, 180, 126, 0.1) !important;
+  border-color: rgba(0, 180, 126, 0.3) !important;
+}
+
+html[data-theme="light"] .settings-lock-button.locked {
+  color: #b42318 !important;
+}
+
+/* ── Profile appearance card ────────────────────────────────────────────── */
+
+.profile-theme-panel .chart-panel-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.profile-theme-panel .chart-panel-header h3 svg {
+  color: var(--blue, #4f8fff);
+}
+
+.profile-theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--ft-line);
+  border-radius: 12px;
+  background: var(--ft-panel-2);
+}
+
+.profile-theme-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.profile-theme-copy strong {
+  color: var(--ft-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-theme-copy span {
+  color: var(--ft-text-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.profile-theme-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ft-line);
+  border-radius: 999px;
+  background: var(--ft-panel-3);
+}
+
+.profile-theme-switch button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 104px;
+  min-height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ft-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.profile-theme-switch button:hover {
+  color: var(--ft-text);
+}
+
+.profile-theme-switch button.active {
+  color: #10151c;
+}
+
+.profile-theme-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 6px);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(16, 21, 28, 0.16);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profile-theme-thumb[data-theme="light"] {
+  transform: translateX(calc(100% + 4px));
+}
+
+html[data-theme="light"] .profile-theme-thumb {
+  background: #10151c;
+}
+
+html[data-theme="light"] .profile-theme-switch button.active {
+  color: #ffffff;
+}
+
+/* ── Mobile navigation ──────────────────────────────────────────────────── */
+
+html[data-theme="light"] .ft-tabbar {
+  background: #ffffff !important;
+  border-top: 1px solid #e4e7ec !important;
+}
+
+html[data-theme="light"] .mobile-return-pill {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+  color: #10151c !important;
+}
+
+/* ── Highcharts light surfaces ──────────────────────────────────────────── */
+
+html[data-theme="light"] .highcharts-title,
+html[data-theme="light"] .highcharts-title text {
+  fill: #10151c !important;
+}
+
+html[data-theme="light"] .highcharts-subtitle text,
+html[data-theme="light"] .highcharts-axis-labels text,
+html[data-theme="light"] .highcharts-axis-title text,
+html[data-theme="light"] .highcharts-legend-item text,
+html[data-theme="light"] .highcharts-data-labels text,
+html[data-theme="light"] .highcharts-no-data text,
+html[data-theme="light"] .highcharts-stack-labels text {
+  fill: #5a6472 !important;
+}
+
+html[data-theme="light"] .highcharts-grid-line {
+  stroke: #e8ebf0 !important;
+}
+
+html[data-theme="light"] .highcharts-minor-grid-line {
+  stroke: #f1f3f6 !important;
+}
+
+html[data-theme="light"] .highcharts-axis-line,
+html[data-theme="light"] .highcharts-tick {
+  stroke: #d3d8e0 !important;
+}
+
+@media (max-width: 600px) {
+  .profile-theme-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .profile-theme-switch {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .profile-theme-switch button {
+    min-width: 0;
+    width: 100%;
+  }
+}

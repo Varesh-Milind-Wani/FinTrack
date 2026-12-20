@@ -1,0 +1,572 @@
+/* Auto-generated white-mode fixes. Loaded after theme-light.css. */
+
+html[data-theme="light"] .ai-file>img, html[data-theme="light"] .ai-file>iframe { background: #ffffff !important; }
+html[data-theme="light"] .ai-form-grid input, html[data-theme="light"] .ai-form-grid select { background: #ffffff !important; }
+html[data-theme="light"] .ai-form-grid input, html[data-theme="light"] .ai-form-grid select { color: #10151c !important; }
+html[data-theme="light"] .ai-ocr-details textarea { background: #ffffff !important; }
+html[data-theme="light"] .ai-review-dialog { background: #ffffff !important; }
+html[data-theme="light"] .ai-review-dialog { color: #10151c !important; }
+html[data-theme="light"] .ai-review-summary strong { color: #10151c !important; }
+html[data-theme="light"] .ai-order-card-head label { color: #10151c !important; }
+html[data-theme="light"] .ai-order-grid input, html[data-theme="light"] .ai-order-grid select { background: #ffffff !important; }
+html[data-theme="light"] .ai-order-grid input, html[data-theme="light"] .ai-order-grid select { color: #10151c !important; }
+html[data-theme="light"] .ai-review-footer { background: #ffffff !important; }
+html[data-theme="light"] .ai-trade-draft-head label { color: #10151c !important; }
+html[data-theme="light"] .ai-trade-draft-grid input, html[data-theme="light"] .ai-trade-draft-grid select { background: #ffffff !important; }
+html[data-theme="light"] .ai-trade-draft-grid input, html[data-theme="light"] .ai-trade-draft-grid select { color: #10151c !important; }
+html[data-theme="light"] .ai-trade-pnl b { color: #10151c !important; }
+html[data-theme="light"] .ai-configured-fee strong { color: #10151c !important; }
+html[data-theme="light"] .ai-review-dialog select option { background: #ffffff !important; }
+html[data-theme="light"] .ai-review-dialog select option { color: #10151c !important; }
+html[data-theme="light"] .ai-review-dialog select option:disabled { background: #ffffff !important; }
+html[data-theme="light"] .auth-card { background: #ffffff !important; }
+html[data-theme="light"] .sidebar { background: #ffffff !important; }
+html[data-theme="light"] .top-header { background: #ffffff !important; }
+html[data-theme="light"] .health-meter-ring { background: #ffffff !important; }
+html[data-theme="light"] .transaction-modal { background: #ffffff !important; }
+html[data-theme="light"] .settings-page select option { color: #10151c !important; }
+html[data-theme="light"] .settings-page select option { background: #ffffff !important; }
+html[data-theme="light"] .settings-page select option:checked { color: #10151c !important; }
+html[data-theme="light"] .settings-page .default-cost-panel { background: #ffffff !important; }
+html[data-theme="light"] .create-card-icon { color: #10151c !important; }
+html[data-theme="light"] .settings-save-bar { background: #ffffff !important; }
+html[data-theme="light"] .transaction-modal select option { background: #ffffff !important; }
+html[data-theme="light"] .transaction-modal select option { color: #10151c !important; }
+html[data-theme="light"] .transaction-modal select option:disabled { background: #ffffff !important; }
+html[data-theme="light"] .reports-cost-modal { background: #ffffff !important; }
+html[data-theme="light"] .reports-cost-search { background: #ffffff !important; }
+html[data-theme="light"] .reports-cost-search:focus-within { background: #ffffff !important; }
+html[data-theme="light"] .reports-cost-month > header { background: #ffffff !important; }
+html[data-theme="light"] .reports-cost-list article strong { color: #10151c !important; }
+html[data-theme="light"] .reports-lock-notice { background: #ffffff !important; }
+html[data-theme="light"] .diversification-section, html[data-theme="light"] .diversification-allocation { background: #ffffff !important; }
+html[data-theme="light"] .rebalance-panel { background: #ffffff !important; }
+html[data-theme="light"] .rebalance-mode-toggle button.active { color: #10151c !important; }
+html[data-theme="light"] .investment-summary-card { background: #ffffff !important; }
+html[data-theme="light"] .investment-filter-panel { background: #ffffff !important; }
+html[data-theme="light"] .investment-filter-panel p { color: #10151c !important; }
+html[data-theme="light"] .investment-filter:hover { color: #10151c !important; }
+html[data-theme="light"] .investment-filter.active { color: #10151c !important; }
+html[data-theme="light"] .investment-holdings-search { background: #ffffff !important; }
+html[data-theme="light"] .pl-calendar-section { background: #ffffff !important; }
+html[data-theme="light"] .app-dialog { color: #10151c !important; }
+html[data-theme="light"] .app-dialog { background: #ffffff !important; }
+html[data-theme="light"] .app-dialog h2 { color: #10151c !important; }
+html[data-theme="light"] .primary-button { color: #10151c !important; }
+html[data-theme="light"] .nav-notification-badge { color: #10151c !important; }
+html[data-theme="light"] .withdrawal-method-select option { background: #ffffff !important; }
+html[data-theme="light"] .withdrawal-method-select option { color: #10151c !important; }
+html[data-theme="light"] .withdrawal-method-select option:checked { color: #10151c !important; }
+html[data-theme="light"] .search-box input { background: #ffffff !important; }
+html[data-theme="light"] .search-box input { color: #10151c !important; }
+html[data-theme="light"] .search-box input:focus { background: #ffffff !important; }
+html[data-theme="light"] .pl-month-card { background: #ffffff !important; }
+html[data-theme="light"] .pl-month-summary strong { color: #10151c !important; }
+html[data-theme="light"] .daily-summary-dialog { color: #10151c !important; }
+html[data-theme="light"] .daily-summary-dialog { background: #ffffff !important; }
+html[data-theme="light"] .daily-summary-header h2 { color: #10151c !important; }
+html[data-theme="light"] .daily-summary-metric strong { color: #10151c !important; }
+html[data-theme="light"] .daily-summary-list-heading h3 { color: #10151c !important; }
+html[data-theme="light"] .daily-summary-transaction-description strong { color: #10151c !important; }
+html[data-theme="light"] .app-footer { background: #ffffff !important; }
+html[data-theme="light"] .app-footer-branding strong { color: #10151c !important; }
+html[data-theme="light"] .transactions-page .enterprise-table-toolbar { background: #ffffff !important; }
+html[data-theme="light"] .transactions-page .enterprise-table-toolbar .search-box input { background: #ffffff !important; }
+html[data-theme="light"] .transactions-page .filter-group { background: #ffffff !important; }
+html[data-theme="light"] .transactions-page .filter-group:focus-within { background: #ffffff !important; }
+html[data-theme="light"] .transactions-page .filter-group select { color: #10151c !important; }
+html[data-theme="light"] .transactions-page .filter-group select option { background: #ffffff !important; }
+html[data-theme="light"] .transactions-page .filter-group select option { color: #10151c !important; }
+html[data-theme="light"] .transactions-page .filter-group select option:checked { color: #10151c !important; }
+html[data-theme="light"] .calendar-card { background: #ffffff !important; }
+html[data-theme="light"] .calendar-card-header { background: #ffffff !important; }
+html[data-theme="light"] .calendar-card-title h3 { color: #10151c !important; }
+html[data-theme="light"] .calendar-day-cell .day-number { color: #10151c !important; }
+html[data-theme="light"] .calendar-day-cell.profit .day-number { color: #10151c !important; }
+html[data-theme="light"] .calendar-day-cell.loss .day-number { color: #10151c !important; }
+html[data-theme="light"] .calendar-day-cell.neutral .day-number { color: #10151c !important; }
+html[data-theme="light"] .calendar-day-cell.neutral .day-amount { color: #48515f !important; }
+html[data-theme="light"] .daily-pl-content .day-date { color: #10151c !important; }
+html[data-theme="light"] .search-input, html[data-theme="light"] .search-field { color: #10151c !important; }
+html[data-theme="light"] select.filter-dropdown, html[data-theme="light"] .dropdown-filter { background: #ffffff !important; }
+html[data-theme="light"] select.filter-dropdown, html[data-theme="light"] .dropdown-filter { color: #10151c !important; }
+html[data-theme="light"] select.filter-dropdown option, html[data-theme="light"] .dropdown-filter option, html[data-theme="light"] .withdrawal-method-select option, html[data-theme="light"] #wd-status option { color: #10151c !important; }
+html[data-theme="light"] select.filter-dropdown option, html[data-theme="light"] .dropdown-filter option, html[data-theme="light"] .withdrawal-method-select option, html[data-theme="light"] #wd-status option { background: #ffffff !important; }
+html[data-theme="light"] select.filter-dropdown:hover, html[data-theme="light"] .dropdown-filter:hover { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-coach { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-coach.warning { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-coach.positive { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-next-step p { color: #10151c !important; }
+html[data-theme="light"] .investment-detail-row>td { background: #ffffff !important; }
+html[data-theme="light"] .investment-details { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-weekday-reminder { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-weekday-reminder.caution { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-weekday-reminder-copy>strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-guard { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-risk-guard-copy strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-guard.approaching { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-risk-guard.reached { background: #ffffff !important; }
+html[data-theme="light"] .weekday-notifications-heading h1 { color: #10151c !important; }
+html[data-theme="light"] .weekday-notification-log { background: #ffffff !important; }
+html[data-theme="light"] .weekday-notification-log-header h2 { color: #10151c !important; }
+html[data-theme="light"] .weekday-notification-log-item, html[data-theme="light"] .weekday-notification-log-item:last-child { background: #ffffff !important; }
+html[data-theme="light"] .app-loading-screen strong { color: #10151c !important; }
+html[data-theme="light"] .cashflow-card, html[data-theme="light"] .spending-insights-card { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-icon, html[data-theme="light"] .insights-icon { background: #ffffff !important; }
+html[data-theme="light"] .insights-icon svg { color: #10151c !important; }
+html[data-theme="light"] .cashflow-title-group h2 { color: #10151c !important; }
+html[data-theme="light"] .cashflow-metric strong { color: #10151c !important; }
+html[data-theme="light"] .cashflow-progress, html[data-theme="light"] .spending-progress-track { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-legend strong { color: #10151c !important; }
+html[data-theme="light"] .spending-summary { background: #ffffff !important; }
+html[data-theme="light"] .spending-summary-top strong { color: #10151c !important; }
+html[data-theme="light"] .top-category-content strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-snapshot { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-risk-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-metrics article strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-benchmark { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-benchmark-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .dashboard-benchmark-name input { color: #10151c !important; }
+html[data-theme="light"] .dashboard-benchmark-metrics article strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-benchmark-empty strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-conviction { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-conviction-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .dashboard-conviction-summary>article strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-conviction-band-label strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-conviction-track>i.confidence { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-conviction-band-result strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-unit-lab { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-risk-unit-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-unit-metrics article strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-r-distribution-heading strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-r-bin>b { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-unit-empty strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-tail-risk-heading strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-tail-risk-grid article strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-portfolio-lens { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-portfolio-lens-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .dashboard-portfolio-total strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-exposure-title strong { color: #10151c !important; }
+html[data-theme="light"] .dashboard-exposure-row b { color: #10151c !important; }
+html[data-theme="light"] .dashboard-largest-position b { color: #10151c !important; }
+html[data-theme="light"] .dashboard-scenario-grid article strong { color: #10151c !important; }
+html[data-theme="light"] .default-cost-history .history-search input, html[data-theme="light"] .default-cost-history .history-search input:focus { color: #10151c !important; }
+html[data-theme="light"] .investment-closed-toggle strong { color: #10151c !important; }
+html[data-theme="light"] .holding-comparison-search { background: #ffffff !important; }
+html[data-theme="light"] .holding-comparison-search input, html[data-theme="light"] .holding-comparison-search input:focus { color: #10151c !important; }
+html[data-theme="light"] .holding-comparison-search>button:hover { color: #10151c !important; }
+html[data-theme="light"] .holding-comparison-empty strong { color: #10151c !important; }
+html[data-theme="light"] .investment-modal .form-grid input[readonly] { background: #ffffff !important; }
+html[data-theme="light"] .spending-insight-note { color: #10151c !important; }
+html[data-theme="light"] .settings-summary-grid .snapshot-item { background: #ffffff !important; }
+html[data-theme="light"] .settings-summary-grid .snapshot-item:last-child { background: #ffffff !important; }
+html[data-theme="light"] .settings-section-nav a { background: #ffffff !important; }
+html[data-theme="light"] .settings-section-nav a:hover, html[data-theme="light"] .settings-section-nav a:focus-visible { color: #10151c !important; }
+html[data-theme="light"] .settings-balance-editor>input { color: #10151c !important; }
+html[data-theme="light"] .settings-balance-value strong { color: #10151c !important; }
+html[data-theme="light"] .settings-icon-button:hover { color: #10151c !important; }
+html[data-theme="light"] .settings-investment-title { color: #10151c !important; }
+html[data-theme="light"] .settings-page .balance-password-panel { background: #ffffff !important; }
+html[data-theme="light"] .settings-page .settings-save-bar { background: #ffffff !important; }
+html[data-theme="light"] .settings-page .application-data-panel { background: #ffffff !important; }
+html[data-theme="light"] .application-data-actions article { background: #ffffff !important; }
+html[data-theme="light"] .application-data-actions strong { color: #10151c !important; }
+html[data-theme="light"] .expense-toolbar { background: #ffffff !important; }
+html[data-theme="light"] .search-box input[placeholder*="category"], html[data-theme="light"] .search-box input[placeholder*="category"]:focus { background: #ffffff !important; }
+html[data-theme="light"] .search-box input[placeholder*="category"]:focus { background: #ffffff !important; }
+html[data-theme="light"] .withdrawals-search-box { background: #ffffff !important; }
+html[data-theme="light"] .withdrawals-search-box:focus-within { background: #ffffff !important; }
+html[data-theme="light"] .withdrawals-search-box input { color: #10151c !important; }
+html[data-theme="light"] .transaction-detail-row>td { background: #ffffff !important; }
+html[data-theme="light"] .transaction-details { background: #ffffff !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .brand { background: #ffffff !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .brand-logo svg { color: #10151c !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .sidebar-collapse-button { background: #ffffff !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .sidebar-collapse-button:hover { color: #10151c !important; }
+html[data-theme="light"] .profile-page-avatar { color: #10151c !important; }
+html[data-theme="light"] .profile-account-note>div { background: #ffffff !important; }
+html[data-theme="light"] .profile-account-note strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-filter-bar { background: #ffffff !important; }
+html[data-theme="light"] .analytics-filter-bar select { color: #10151c !important; }
+html[data-theme="light"] .analytics-filter-bar select { background: #ffffff !important; }
+html[data-theme="light"] .analytics-filter-bar input { color: #10151c !important; }
+html[data-theme="light"] .analytics-filter-bar input { background: #ffffff !important; }
+html[data-theme="light"] .analytics-kpi-card { background: #ffffff !important; }
+html[data-theme="light"] .analytics-kpi-card strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-volatility-score>div strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-volatility-interval select { background: #ffffff !important; }
+html[data-theme="light"] .analytics-volatility-interval select { color: #10151c !important; }
+html[data-theme="light"] .analytics-pnl-volatility-details strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-financial-health .financial-health-metrics article strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-financial-health .financial-health-footer b { color: #10151c !important; }
+html[data-theme="light"] .drawdown-summary-grid article strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-weekday-highlights>div { background: #ffffff !important; }
+html[data-theme="light"] .analytics-weekday-highlights>div>strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-expense-summary b { color: #10151c !important; }
+html[data-theme="light"] .analytics-weekday-summary article { background: #ffffff !important; }
+html[data-theme="light"] .analytics-weekday-summary article:not(.empty):hover { background: #ffffff !important; }
+html[data-theme="light"] .analytics-weekday-summary strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-expense-bars b { color: #10151c !important; }
+html[data-theme="light"] .appreciation-section { background: #ffffff !important; }
+html[data-theme="light"] .appreciation-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .appreciation-kpis strong { color: #10151c !important; }
+html[data-theme="light"] .appreciation-performers b { color: #10151c !important; }
+html[data-theme="light"] .analytics-filter-actions button { color: #10151c !important; }
+html[data-theme="light"] .options-coverage-panel, html[data-theme="light"] .analytics-attribution-panel, html[data-theme="light"] .analytics-extremes-panel { background: #ffffff !important; }
+html[data-theme="light"] .options-coverage-heading h2, html[data-theme="light"] .analytics-section-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .options-coverage-fields b, html[data-theme="light"] .analytics-distribution-summary b { color: #10151c !important; }
+html[data-theme="light"] .options-unavailable-grid strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-table-controls input, html[data-theme="light"] .analytics-table-controls select { color: #10151c !important; }
+html[data-theme="light"] .analytics-table-controls select { background: #ffffff !important; }
+html[data-theme="light"] .analytics-extreme-list header h3 { color: #10151c !important; }
+html[data-theme="light"] .analytics-extreme-copy strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-trade-detail>div:first-child strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-trade-detail-fields b { color: #10151c !important; }
+html[data-theme="light"] .analytics-table-pagination button { color: #48515f !important; }
+html[data-theme="light"] .main-area>.mobile-menu-button { background: #ffffff !important; }
+html[data-theme="light"] .weekday-notifications-page .weekday-notifications-heading h1 { color: #10151c !important; }
+html[data-theme="light"] .weekday-notifications-page .weekday-notification-log { background: #ffffff !important; }
+html[data-theme="light"] .weekday-notifications-page .weekday-notification-log-header h2 { color: #10151c !important; }
+html[data-theme="light"] .weekday-notifications-page .weekday-notification-log-item, html[data-theme="light"] .weekday-notifications-page .weekday-notification-log-item:last-child { background: #ffffff !important; }
+html[data-theme="light"] .weekday-notifications-heading { background: #ffffff !important; }
+html[data-theme="light"] .weekday-notification-log-title strong { color: #10151c !important; }
+html[data-theme="light"] .trading-pace-metric { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-metric:hover { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-icon, html[data-theme="light"] .trading-pace-coach.warning .trading-pace-icon, html[data-theme="light"] .trading-pace-coach.positive .trading-pace-icon { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-coach.positive .trading-pace-icon { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-heading strong { color: #10151c !important; }
+html[data-theme="light"] .trading-pace-status, html[data-theme="light"] .trading-pace-status.warning, html[data-theme="light"] .trading-pace-status.positive { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-status.positive { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-metric strong { color: #10151c !important; }
+html[data-theme="light"] .trading-pace-next-step { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-coach.warning .trading-pace-next-step { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-coach.positive .trading-pace-next-step { background: #ffffff !important; }
+html[data-theme="light"] .trading-pace-next-step, html[data-theme="light"] .trading-pace-coach.warning .trading-pace-next-step, html[data-theme="light"] .trading-pace-coach.positive .trading-pace-next-step { background: #ffffff !important; }
+html[data-theme="light"] .fear-greed-panel { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-page { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-header h1 { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-window { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-window strong { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-callout { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-callout.warning { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-callout.positive { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-callout-copy h2 { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-action { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-action span { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-sentiment { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-metric-card, html[data-theme="light"] .trade-signal-insight-card, html[data-theme="light"] .trade-signal-history-card { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-metric-heading>span { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-metric-card>strong { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-card-title h3 { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-data-list dd { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-direction-list>div>span:nth-child(2) { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-count { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-table th { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-method { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-view-trades { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-view-trades:hover { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-range select { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-range select { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-confidence-card { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-dialog { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-dialog>header h2 { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-dialog>header button { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-dialog>footer { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-dialog>footer strong { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-dialog>footer button { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-dialog>footer button { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-period-filter select, html[data-theme="light"] .trade-signal-confidence-filter select { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-period-filter select, html[data-theme="light"] .trade-signal-confidence-filter select { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-indices-section { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-indices-heading h2 { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-index-panel { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-sentiment-panel.fear { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-sentiment-panel.greed { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-index-panel-heading h3 { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-index-period { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-fear-period-filter select { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-fear-period-filter select { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-fear-summary strong { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-confidence-score-row b { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-confidence-meter { background: #ffffff !important; }
+html[data-theme="light"] .search-box.shared-black-search { background: #ffffff !important; }
+html[data-theme="light"] .search-box.shared-black-search:focus-within { background: #ffffff !important; }
+html[data-theme="light"] .search-box.shared-black-search input, html[data-theme="light"] .search-box.shared-black-search input:focus { color: #10151c !important; }
+html[data-theme="light"] .chat-capability-strip>span { background: #ffffff !important; }
+html[data-theme="light"] .chat-premium-container { background: #ffffff !important; }
+html[data-theme="light"] .chat-premium-container .chat-message.assistant .chat-bubble { background: #ffffff !important; }
+html[data-theme="light"] .chat-premium-container .chat-suggestions { background: #ffffff !important; }
+html[data-theme="light"] .chat-premium-container .suggestion-btn:hover { color: #10151c !important; }
+html[data-theme="light"] .chat-input-area { background: #ffffff !important; }
+html[data-theme="light"] .chat-input-wrapper { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-page { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-controls select { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-controls select { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-average-rate>strong { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-assumptions { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-assumptions-heading strong { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-frequency input { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-frequency input { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-reset-pace { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-reset-pace:hover { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-overview { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-metrics article, html[data-theme="light"] .scenario-lab-risk-grid article { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-metrics article>strong { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-risk-grid article>strong { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-comparison { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-comparison h2, html[data-theme="light"] .scenario-lab-method h2 { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-comparison-name strong { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-comparison-row>div>strong { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-method ol li b { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-empty h2 { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-insight, html[data-theme="light"] .scenario-lab-behavior-result { background: #ffffff !important; }
+html[data-theme="light"] .scenario-lab-insight h2, html[data-theme="light"] .scenario-lab-behavior-result h2 { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-insight-stats b { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-behavior-result>div>strong { color: #10151c !important; }
+html[data-theme="light"] .personal-cashflow-card { background: #ffffff !important; }
+html[data-theme="light"] .personal-cashflow-card { color: #10151c !important; }
+html[data-theme="light"] .cashflow-month-open { color: #10151c !important; }
+html[data-theme="light"] .cash-left-card { background: #ffffff !important; }
+html[data-theme="light"] .cash-left-card strong { color: #10151c !important; }
+html[data-theme="light"] .cash-left-card.negative { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-month-dialog-summary strong { color: #10151c !important; }
+html[data-theme="light"] .scenario-lab-percentile-summary b { color: #10151c !important; }
+html[data-theme="light"] .cashflow-month-dialog-toolbar select { color: #10151c !important; }
+html[data-theme="light"] .cashflow-month-dialog-toolbar select { background: #ffffff !important; }
+html[data-theme="light"] .analytics-weekday-outlook { background: #ffffff !important; }
+html[data-theme="light"] .analytics-weekday-outlook.caution { background: #ffffff !important; }
+html[data-theme="light"] .analytics-weekday-outlook-copy h2 { color: #10151c !important; }
+html[data-theme="light"] .weekday-outlook-hero { background: #ffffff !important; }
+html[data-theme="light"] .weekday-outlook-hero.strong { background: #ffffff !important; }
+html[data-theme="light"] .weekday-outlook-hero.caution { background: #ffffff !important; }
+html[data-theme="light"] .weekday-outlook-copy h2 { color: #10151c !important; }
+html[data-theme="light"] .weekday-outlook-sample strong { color: #10151c !important; }
+html[data-theme="light"] .weekday-signal-card>strong { color: #10151c !important; }
+html[data-theme="light"] .weekday-history-card { background: #ffffff !important; }
+html[data-theme="light"] .weekday-history-table tbody th { color: #10151c !important; }
+html[data-theme="light"] .weekday-notification-log>header h2 { color: #10151c !important; }
+html[data-theme="light"] .weekday-notification-log-copy>div strong { color: #10151c !important; }
+html[data-theme="light"] .weekday-notifications-drawer { background: #ffffff !important; }
+html[data-theme="light"] .weekday-notifications-close:hover { color: #10151c !important; }
+html[data-theme="light"] .weekday-notification-log-item:hover { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-portfolio-type-filter select { color: #10151c !important; }
+html[data-theme="light"] .dashboard-portfolio-type-filter select { background: #ffffff !important; }
+html[data-theme="light"] .dashboard-exposure-insights article>strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-weekday-dialog { color: #10151c !important; }
+html[data-theme="light"] .analytics-weekday-dialog { background: #ffffff !important; }
+html[data-theme="light"] .analytics-weekday-dialog>header h2 { color: #10151c !important; }
+html[data-theme="light"] .analytics-weekday-dialog-list article strong { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-dialog { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-dialog { background: #ffffff !important; }
+html[data-theme="light"] .daily-pnl-dialog>header h2 { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-dialog>header button:hover { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-day-heading strong { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-trade>span { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-trade .daily-pnl-trade-note { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-pagination { background: #ffffff !important; }
+html[data-theme="light"] .daily-pnl-pagination button { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-summary-strip article { background: #ffffff !important; }
+html[data-theme="light"] .daily-pnl-summary-strip article:first-child { background: #ffffff !important; }
+html[data-theme="light"] .daily-pnl-summary-strip article>strong { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-dialog .daily-pnl-search input { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-filter-group button:hover:not(.active) { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-filter-group button.active { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-sort option { color: #10151c !important; }
+html[data-theme="light"] .daily-pnl-sort option { background: #ffffff !important; }
+html[data-theme="light"] .daily-pnl-empty strong { color: #10151c !important; }
+html[data-theme="light"] .analytics-weekday-pagination button { color: #10151c !important; }
+html[data-theme="light"] .expenses-page .stat-card-action { background: #ffffff !important; }
+html[data-theme="light"] .expenses-page .stat-card-action { color: #10151c !important; }
+html[data-theme="light"] .expense-month-comparison h3 { color: #10151c !important; }
+html[data-theme="light"] .expense-month-comparison-totals strong { color: #10151c !important; }
+html[data-theme="light"] .sidebar .sidebar-collapse-button { color: #10151c !important; }
+html[data-theme="light"] .sidebar .sidebar-collapse-button:hover { color: #10151c !important; }
+html[data-theme="light"] .sidebar .nav-button:hover { color: #10151c !important; }
+html[data-theme="light"] .sidebar .nav-button.active { color: #10151c !important; }
+html[data-theme="light"] .mobile-menu-button { background: #ffffff !important; }
+html[data-theme="light"] .mobile-menu-button { color: #10151c !important; }
+html[data-theme="light"] .page-heading h1, html[data-theme="light"] .dashboard-header h1, html[data-theme="light"] .trade-signal-header h1, html[data-theme="light"] .pl-page-header h1, html[data-theme="light"] .settings-header-info h1 { color: #10151c !important; }
+html[data-theme="light"] .secondary-button { background: #ffffff !important; }
+html[data-theme="light"] .secondary-button { color: #10151c !important; }
+html[data-theme="light"] .secondary-button:hover:not(:disabled) { background: #ffffff !important; }
+html[data-theme="light"] .secondary-button:hover:not(:disabled) { color: #10151c !important; }
+html[data-theme="light"] .close-button { color: #10151c !important; }
+html[data-theme="light"] .search-box.shared-black-search, html[data-theme="light"] .filter-group { background: #ffffff !important; }
+html[data-theme="light"] .trade-signal-view-trades { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-callout.negative, html[data-theme="light"] .trade-signal-callout.danger { background: #ffffff !important; }
+html[data-theme="light"] .analytics-detail-view-toggle { background: #ffffff !important; }
+html[data-theme="light"] .analytics-detail-view-toggle button.active { color: #10151c !important; }
+html[data-theme="light"] .expense-reminder-status { background: #ffffff !important; }
+html[data-theme="light"] .enterprise-table thead th { background: #ffffff !important; }
+html[data-theme="light"] .pagination-button { background: #ffffff !important; }
+html[data-theme="light"] .pagination-button { color: #10151c !important; }
+html[data-theme="light"] .pagination-button:hover:not(:disabled) { color: #10151c !important; }
+html[data-theme="light"] .settings-tab-bar { background: #ffffff !important; }
+html[data-theme="light"] .settings-tab-btn.active { color: #10151c !important; }
+html[data-theme="light"] .modal-card, html[data-theme="light"] .transaction-modal, html[data-theme="light"] .expense-modal, html[data-theme="light"] .app-dialog-card, html[data-theme="light"] .ai-review-dialog { background: #ffffff !important; }
+html[data-theme="light"] .auth-page { background: #ffffff !important; }
+html[data-theme="light"] .transaction-list-table tbody>tr:not(.transaction-detail-row) { background: #ffffff !important; }
+html[data-theme="light"] .transaction-list-table tbody>tr:not(.transaction-detail-row)>td:nth-child(4) { color: #10151c !important; }
+html[data-theme="light"] .transaction-list-table .date-main { color: #10151c !important; }
+html[data-theme="light"] .ft-topbar { background: #ffffff !important; }
+html[data-theme="light"] .ft-topbar-menu { color: #10151c !important; }
+html[data-theme="light"] .ft-topbar-menu { background: #ffffff !important; }
+html[data-theme="light"] .ft-topbar-brand { color: #10151c !important; }
+html[data-theme="light"] .ft-breadcrumb strong { color: #10151c !important; }
+html[data-theme="light"] .ft-topbar-date { background: #ffffff !important; }
+html[data-theme="light"] .ft-icon-button { color: #48515f !important; }
+html[data-theme="light"] .ft-icon-button { background: #ffffff !important; }
+html[data-theme="light"] .ft-icon-button:hover { color: #10151c !important; }
+html[data-theme="light"] .ft-icon-button:hover { background: #ffffff !important; }
+html[data-theme="light"] .ft-badge { color: #10151c !important; }
+html[data-theme="light"] .ft-avatar { background: #ffffff !important; }
+html[data-theme="light"] .ft-avatar { color: #10151c !important; }
+html[data-theme="light"] .ft-avatar:hover { background: #ffffff !important; }
+html[data-theme="light"] .sidebar .brand > span { color: #10151c !important; }
+html[data-theme="light"] .sidebar .sidebar-collapse-button { background: #ffffff !important; }
+html[data-theme="light"] .sidebar .sidebar-collapse-button:hover { background: #ffffff !important; }
+html[data-theme="light"] .sidebar-mobile-close { background: #ffffff !important; }
+html[data-theme="light"] .sidebar-mobile-close { color: #10151c !important; }
+html[data-theme="light"] .sidebar .nav-button { color: #48515f !important; }
+html[data-theme="light"] .sidebar .nav-button:hover { background: #ffffff !important; }
+html[data-theme="light"] .sidebar .nav-button:hover svg { color: #48515f !important; }
+html[data-theme="light"] .sidebar .nav-button.active { background: #ffffff !important; }
+html[data-theme="light"] .sidebar .nav-button.active svg { color: #10151c !important; }
+html[data-theme="light"] .sidebar .nav-notification-badge { color: #10151c !important; }
+html[data-theme="light"] .sidebar .profile-card { background: #ffffff !important; }
+html[data-theme="light"] .sidebar .profile-card:hover, html[data-theme="light"] .sidebar .profile-card.active { background: #ffffff !important; }
+html[data-theme="light"] .sidebar .profile-avatar { background: #ffffff !important; }
+html[data-theme="light"] .sidebar .profile-avatar { color: #10151c !important; }
+html[data-theme="light"] .sidebar .profile-info strong { color: #10151c !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .sidebar .sidebar-collapse-button { background: #ffffff !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .sidebar .sidebar-collapse-button { color: #48515f !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .sidebar .sidebar-collapse-button:hover { background: #ffffff !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .sidebar .sidebar-collapse-button:hover { color: #10151c !important; }
+html[data-theme="light"] .app-layout.sidebar-is-collapsed .nav-section-label { background: #ffffff !important; }
+html[data-theme="light"] .stats-grid .stat-card-root:hover { background: #ffffff !important; }
+html[data-theme="light"] .stat-card .stat-icon, html[data-theme="light"] .stat-icon { background: #ffffff !important; }
+html[data-theme="light"] .stat-card .stat-icon, html[data-theme="light"] .stat-icon { color: #48515f !important; }
+html[data-theme="light"] .storage-icon, html[data-theme="light"] .dashboard-risk-guard-icon, html[data-theme="light"] .dashboard-weekday-reminder-icon { background: #ffffff !important; }
+html[data-theme="light"] .storage-icon, html[data-theme="light"] .dashboard-risk-guard-icon, html[data-theme="light"] .dashboard-weekday-reminder-icon { color: #10151c !important; }
+html[data-theme="light"] .dashboard-risk-guard-track { background: #ffffff !important; }
+html[data-theme="light"] .stat-card-root .stat-card-heading > div { background: #ffffff !important; }
+html[data-theme="light"] .stat-card-root .stat-card-heading > div { color: #48515f !important; }
+html[data-theme="light"] .enterprise-table-toolbar { background: #ffffff !important; }
+html[data-theme="light"] .enterprise-table tbody tr:hover { background: #ffffff !important; }
+html[data-theme="light"] .enterprise-table-footer { background: #ffffff !important; }
+html[data-theme="light"] .table-btn-icon, html[data-theme="light"] .pagination-button { background: #ffffff !important; }
+html[data-theme="light"] .table-btn-icon, html[data-theme="light"] .pagination-button { color: #48515f !important; }
+html[data-theme="light"] .pagination-button:hover:not(:disabled) { background: #ffffff !important; }
+html[data-theme="light"] .close-button { background: #ffffff !important; }
+html[data-theme="light"] .close-button:hover { background: #ffffff !important; }
+html[data-theme="light"] .close-button:hover { color: #10151c !important; }
+html[data-theme="light"] .trade-signal-index-period { color: #48515f !important; }
+html[data-theme="light"] .modal-header { background: #ffffff !important; }
+html[data-theme="light"] .modal-footer { background: #ffffff !important; }
+html[data-theme="light"] .app-footer-mark { background: #ffffff !important; }
+html[data-theme="light"] .app-footer-mark { color: #48515f !important; }
+html[data-theme="light"] .profile-page-avatar { background: #ffffff !important; }
+html[data-theme="light"] .auth-switch button { color: #10151c !important; }
+html[data-theme="light"] .settings-tab-btn.active { background: #ffffff !important; }
+html[data-theme="light"] .settings-tab-btn.active svg { color: #10151c !important; }
+html[data-theme="light"] .settings-stat-chip { background: #ffffff !important; }
+html[data-theme="light"] .settings-stat-chip svg { color: #48515f !important; }
+html[data-theme="light"] .settings-stat-chip svg { background: #ffffff !important; }
+html[data-theme="light"] .settings-card-icon-wrap.accent-blue, html[data-theme="light"] .settings-card-icon-wrap.accent-purple { color: #48515f !important; }
+html[data-theme="light"] .settings-card-icon-wrap.accent-blue, html[data-theme="light"] .settings-card-icon-wrap.accent-purple { background: #ffffff !important; }
+html[data-theme="light"] .feature-card.enabled { background: #ffffff !important; }
+html[data-theme="light"] .analytics-investment-kpi-card > span { color: #48515f !important; }
+html[data-theme="light"] .analytics-detail-view-toggle, html[data-theme="light"] .analytics-pill { background: #ffffff !important; }
+html[data-theme="light"] .analytics-detail-view-toggle, html[data-theme="light"] .analytics-pill { color: #48515f !important; }
+html[data-theme="light"] .analytics-detail-view-toggle button.active { background: #ffffff !important; }
+html[data-theme="light"] .ft-tabbar { background: #ffffff !important; }
+html[data-theme="light"] .ft-tab.active { color: #10151c !important; }
+html[data-theme="light"] .ft-tab.active svg { color: #10151c !important; }
+html[data-theme="light"] .ft-tab:active { color: #10151c !important; }
+html[data-theme="light"] .transaction-list-table .mobile-return-pill { background: #ffffff !important; }
+html[data-theme="light"] .transaction-list-table .mobile-return-pill { color: #48515f !important; }
+html[data-theme="light"] .analytics-investment-mini-grid > div { background: #ffffff !important; }
+html[data-theme="light"] .analytics-investment-mini-grid strong { color: #10151c !important; }
+html[data-theme="light"] .cashflow-analytics-card { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-analytics-card { color: #10151c !important; }
+html[data-theme="light"] .cashflow-analytics-card:hover { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-analytics-card-icon { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-analytics-card.is-expense .cashflow-analytics-card-icon { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-analytics-card-text strong { color: #10151c !important; }
+html[data-theme="light"] .cashflow-analytics-card-cta { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-analytics-card-cta { color: #48515f !important; }
+html[data-theme="light"] .cashflow-analytics-card:hover .cashflow-analytics-card-cta { color: #10151c !important; }
+html[data-theme="light"] .cashflow-analytics-dialog { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-analytics-dialog { color: #10151c !important; }
+html[data-theme="light"] .cashflow-analytics-header h2 { color: #10151c !important; }
+html[data-theme="light"] .cashflow-analytics-header .close-button { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-analytics-header .close-button { color: #48515f !important; }
+html[data-theme="light"] .cashflow-analytics-header .close-button:hover { color: #10151c !important; }
+html[data-theme="light"] .cashflow-kpi { background: #ffffff !important; }
+html[data-theme="light"] .cashflow-kpi > strong { color: #10151c !important; }
+html[data-theme="light"] .cashflow-analytics-empty strong { color: #10151c !important; }
+html[data-theme="light"] .expense-location-block { background: #ffffff !important; }
+html[data-theme="light"] .expense-location-heading { color: #48515f !important; }
+html[data-theme="light"] .expense-location-input-row input { background: #ffffff !important; }
+html[data-theme="light"] .expense-location-input-row input { color: #10151c !important; }
+html[data-theme="light"] .expense-location-clear { color: #48515f !important; }
+html[data-theme="light"] .expense-location-clear:hover { color: #10151c !important; }
+html[data-theme="light"] .ft-map-dialog { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-dialog { color: #10151c !important; }
+html[data-theme="light"] .ft-map-header h2 { color: #10151c !important; }
+html[data-theme="light"] .ft-map-header .close-button { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-header .close-button { color: #48515f !important; }
+html[data-theme="light"] .ft-map-header .close-button:hover { color: #10151c !important; }
+html[data-theme="light"] .ft-map-canvas-wrap { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-canvas { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-canvas.leaflet-container { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-canvas .leaflet-control-attribution { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-canvas .leaflet-control-attribution a { color: #48515f !important; }
+html[data-theme="light"] .ft-map-canvas .leaflet-bar a { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-canvas .leaflet-bar a { color: #10151c !important; }
+html[data-theme="light"] .ft-map-canvas .leaflet-bar a:hover { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-canvas .leaflet-bar a:hover { color: #10151c !important; }
+html[data-theme="light"] .ft-map-locate { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-locate { color: #10151c !important; }
+html[data-theme="light"] .ft-map-locate:hover { color: #10151c !important; }
+html[data-theme="light"] .ft-map-footer { background: #ffffff !important; }
+html[data-theme="light"] .ft-map-picked { color: #48515f !important; }
+html[data-theme="light"] .ft-map-canvas .leaflet-tile { background: #ffffff !important; }
+html[data-theme="light"] .lend-panel { background: #ffffff !important; }
+html[data-theme="light"] .lend-search { background: #ffffff !important; }
+html[data-theme="light"] .lend-search input { color: #10151c !important; }
+html[data-theme="light"] .lend-status-filter { background: #ffffff !important; }
+html[data-theme="light"] .lend-status-filter button:hover { color: #48515f !important; }
+html[data-theme="light"] .lend-status-filter button.active { background: #ffffff !important; }
+html[data-theme="light"] .lend-status-filter button.active { color: #10151c !important; }
+html[data-theme="light"] .lend-row:hover { background: #ffffff !important; }
+html[data-theme="light"] .lend-row-person strong { color: #10151c !important; }
+html[data-theme="light"] .lend-row-dates { color: #48515f !important; }
+html[data-theme="light"] .lend-row-amount { color: #10151c !important; }
+html[data-theme="light"] .lend-badge.pending { background: #ffffff !important; }
+html[data-theme="light"] .lend-badge.returned { background: #ffffff !important; }
+html[data-theme="light"] .lend-badge.overdue { background: #ffffff !important; }
+html[data-theme="light"] .lend-empty strong { color: #10151c !important; }
+html[data-theme="light"] .page-content .lend-search input { color: #10151c !important; }
+html[data-theme="light"] .settings-header-info h1 { color: #10151c !important; }
+html[data-theme="light"] .settings-stat-chip strong { color: #10151c !important; }
+html[data-theme="light"] .settings-tab-btn:hover { color: #10151c !important; }
+html[data-theme="light"] .settings-page .settings-card { background: #ffffff !important; }
+html[data-theme="light"] .settings-card-header h3 { color: #10151c !important; }
+html[data-theme="light"] .settings-balance-label-row > label, html[data-theme="light"] .settings-field-label { color: #10151c !important; }
+html[data-theme="light"] .settings-page .settings-field-block > input, html[data-theme="light"] .settings-page .settings-field-block > select { color: #10151c !important; }
+html[data-theme="light"] .settings-page .settings-field-block > input, html[data-theme="light"] .settings-page .settings-field-block > select { background: #ffffff !important; }
+html[data-theme="light"] .settings-page .settings-field-block > input:hover:not(:disabled), html[data-theme="light"] .settings-page .settings-field-block > select:hover:not(:disabled) { background: #ffffff !important; }
+html[data-theme="light"] .settings-page .settings-field-block > input:focus, html[data-theme="light"] .settings-page .settings-field-block > select:focus { background: #ffffff !important; }
+html[data-theme="light"] .settings-page .balance-unlock-form { background: #ffffff !important; }
+html[data-theme="light"] .settings-page .settings-balance-value strong { color: #10151c !important; }
+html[data-theme="light"] .settings-page .settings-icon-button:hover { color: #10151c !important; }
+html[data-theme="light"] .settings-overview-stat strong { color: #10151c !important; }
+html[data-theme="light"] .settings-toggle-info strong { color: #10151c !important; }
+html[data-theme="light"] .page-content.settings-page .settings-save-bar { background: #ffffff !important; }
+html[data-theme="light"] .feature-card-meta strong { color: #10151c !important; }
+html[data-theme="light"] .settings-backup-card-body strong { color: #10151c !important; }
+html[data-theme="light"] .sidebar-section-title { color: #10151c !important; }
+html[data-theme="light"] .nav-button { color: #10151c !important; }
+html[data-theme="light"] .profile-info span { color: #10151c !important; }
+html[data-theme="light"] .logout-button { color: #10151c !important; }

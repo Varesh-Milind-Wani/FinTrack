@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { ArrowDownLeft, CircleDollarSign, Plus, X } from "lucide-react";
+import { ArrowDownLeft, BarChart3, ChevronRight, CircleDollarSign, Plus, X } from "lucide-react";
 import type { IncomeEntry, UserAccount } from "../types/finance";
 import { formatCurrency } from "../utils/money";
 import { useAppDialog } from "../components/AppDialog";
 import PersonalCashFlowTable from "../components/PersonalCashFlowTable";
+import PersonalFinanceAnalytics from "../components/PersonalFinanceAnalytics";
 import RecordDataTools from "../components/RecordDataTools";
 import { mergeRecordsById } from "../utils/recordDataTransfer";
 
@@ -33,9 +34,20 @@ const Income = ({ user, onSave }: Props) => {
     return { imported: incoming.filter((entry) => !existingIds.has(entry.id)).length, updated: incoming.filter((entry) => existingIds.has(entry.id)).length };
   };
   const [modalOpen, setModalOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [editing, setEditing] = useState<IncomeEntry | null>(null);
   const [form, setForm] = useState<IncomeForm>(blankForm);
   const fmt = (value: number) => formatCurrency(value, user.currency);
+  const analyticsRecords = useMemo(
+    () => incomes.map((income) => ({
+      label: income.source,
+      categories: [income.category],
+      amount: income.amount,
+      date: income.date,
+    })),
+    [incomes],
+  );
+
   const { total, thisMonth } = useMemo(() => {
     const now = new Date();
     return incomes.reduce((totals, income) => {
@@ -104,7 +116,25 @@ const Income = ({ user, onSave }: Props) => {
         </div>
       </div>
 
+      <button type="button" className="cashflow-analytics-card is-income" onClick={() => setAnalyticsOpen(true)}>
+        <span className="cashflow-analytics-card-icon"><BarChart3 size={18} /></span>
+        <span className="cashflow-analytics-card-text">
+          <strong>Analytics</strong>
+          <small>Monthly income trend, category split, and your top income sources.</small>
+        </span>
+        <span className="cashflow-analytics-card-cta">Open analytics <ChevronRight size={16} /></span>
+      </button>
+
       <PersonalCashFlowTable mode="income" incomes={incomes} currency={user.currency} onEditIncome={openEdit} onDeleteIncome={(id) => { void remove(id); }} />
+
+      {analyticsOpen && (
+        <PersonalFinanceAnalytics
+          mode="income"
+          currency={user.currency}
+          records={analyticsRecords}
+          onClose={() => setAnalyticsOpen(false)}
+        />
+      )}
 
       {modalOpen && (
         <div className="modal-overlay" onMouseDown={(event) => event.target === event.currentTarget && setModalOpen(false)}>

@@ -58,7 +58,24 @@ export interface Expense {
   categories?: string[];
   amount: number;
   date: string;
+  note: string;  /** Optional place name chosen by the user, typed, or found on the map. */
+  location?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export type LendStatus = "pending" | "returned";
+
+/** Money given to another person that is expected to come back. */
+export interface LendRecord {
+  id: string;
+  borrower: string;
+  amount: number;
+  date: string;
+  dueDate?: string;
   note: string;
+  status: LendStatus;
+  returnedDate?: string;
 }
 
 export interface IncomeEntry {
@@ -155,6 +172,8 @@ export interface UserAccount {
   expenses?: Expense[];
   /** Income recorded separately from trading activity. */
   incomes?: IncomeEntry[];
+  /** Money lent to other people, with pending and returned status. */
+  lends?: LendRecord[];
   /** When true, investment total is added to balance across the entire app */
   investmentIncluded?: boolean;
   /** Enables the dedicated expense tracker and includes its total in balance. */
@@ -165,8 +184,10 @@ export interface UserAccount {
   featureFlags?: FeatureFlags;
 }
 
-/** Keys for every toggleable module. All default to true (enabled). */
+/** Keys for every toggleable module. Absent key falls back to its default. */
 export interface FeatureFlags {
+  income?: boolean;
+  expenses?: boolean;
   transactions?: boolean;
   tradeSignal?: boolean;
   analytics?: boolean;
@@ -178,6 +199,7 @@ export interface FeatureFlags {
   diversificationAnalysis?: boolean;
   rebalancePlanner?: boolean;
   aiAnalysis?: boolean;
+  chat?: boolean;
   scenarioLab?: boolean;
   notifications?: boolean;
 }

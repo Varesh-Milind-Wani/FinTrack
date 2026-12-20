@@ -1,3 +1,4 @@
+import type { WorkSheet } from "xlsx";
 import type { Expense, IncomeEntry, Transaction, Withdrawal } from "../types/finance";
 
 export type TransferRecordType = "transactions" | "withdrawals" | "incomes" | "expenses";
@@ -27,6 +28,77 @@ const validators: Record<TransferRecordType, (value: unknown) => boolean> = {
 
 const fileStem = (type: TransferRecordType) => type === "incomes" ? "income" : type === "expenses" ? "expenses" : type;
 
+/** Human-readable Excel sheet names for each page export. */
+const READABLE_SHEETS: Record<TransferRecordType, string> = {
+  transactions: "Transactions",
+  withdrawals: "Withdrawals",
+  incomes: "Income",
+  expenses: "Expenses",
+};
+
+/** Preferred column order for the readable Excel sheet. Extra fields are added after these. */
+const COLUMN_ORDER: Record<TransferRecordType, string[]> = {
+  transactions: ["id", "date", "type", "amount", "grossAmount", "costAmount", "price", "category", "note", "createdAt", "sourceInvestmentId"],
+  withdrawals: ["id", "date", "amount", "method", "status", "note", "sourceInvestmentId"],
+  incomes: ["id", "date", "source", "category", "amount", "note"],
+  expenses: ["id", "date", "name", "category", "categories", "amount", "note", "location", "latitude", "longitude"],
+};
+
+const COLUMN_LABELS: Record<string, string> = {
+  id: "ID",
+  date: "Date",
+  type: "Type",
+  amount: "Amount",
+  grossAmount: "Gross amount",
+  costAmount: "Cost amount",
+  price: "Price",
+  category: "Category",
+  categories: "Categories",
+  source: "Source",
+  name: "Name",
+  note: "Note",
+  location: "Location",
+  latitude: "Latitude",
+  longitude: "Longitude",
+  method: "Method",
+  status: "Status",
+  createdAt: "Created at",
+  sourceInvestmentId: "Source investment ID",
+};
+
+const columnLabel = (key: string) =>
+  COLUMN_LABELS[key] ??
+  key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase()).trim();
+
+/** Builds a readable table with every field of every record, including new fields such as location. */
+const buildReadableSheet = (
+  recordType: TransferRecordType,
+  records: unknown[],
+  makeSheet: (rows: unknown[][]) => WorkSheet,
+) => {
+  const keys = [...COLUMN_ORDER[recordType]];
+  records.forEach((record) => {
+    Object.keys((record ?? {}) as Record<string, unknown>).forEach((key) => {
+      if (!keys.includes(key)) keys.push(key);
+    });
+  });
+  const header = keys.map(columnLabel);
+  const rows = records.map((record) => {
+    const source = (record ?? {}) as Record<string, unknown>;
+    return keys.map((key) => {
+      const value = source[key];
+      if (value === undefined || value === null) return "";
+      if (Array.isArray(value)) return value.join(", ");
+      return typeof value === "number" || typeof value === "string" || typeof value === "boolean"
+        ? value
+        : JSON.stringify(value);
+    });
+  });
+  const sheet = makeSheet([header, ...rows]);
+  sheet["!cols"] = keys.map((key) => ({ wch: Math.min(44, Math.max(12, columnLabel(key).length + 6)) }));
+  return sheet;
+};
+
 export const downloadRecordData = async <T extends { id: string }>(recordType: TransferRecordType, records: T[], format: "json" | "excel" = "json") => {
   const backup = { app: TRANSFER_APP, formatVersion: TRANSFER_VERSION, recordType, exportedAt: new Date().toISOString(), records };
   const filename = `fintrack-${fileStem(recordType)}-${new Date().toISOString().slice(0, 10)}`;
@@ -42,6 +114,8 @@ export const downloadRecordData = async <T extends { id: string }>(recordType: T
       ["Chunk", "Data"],
       ...chunks,
     ]);
+    const readable = buildReadableSheet(recordType, records, (rows) => XLSX.utils.aoa_to_sheet(rows));
+    XLSX.utils.book_append_sheet(workbook, readable, READABLE_SHEETS[recordType]);
     XLSX.utils.book_append_sheet(workbook, worksheet, "FinTrack Page Data");
     XLSX.writeFile(workbook, `${filename}.xlsx`);
     return;

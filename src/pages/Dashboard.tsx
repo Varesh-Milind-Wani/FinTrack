@@ -13,11 +13,13 @@ echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import ReactECharts from "echarts-for-react";
 import type { EChartsInstance } from "echarts-for-react";
 import {
+  ArrowDownLeft,
   BarChart3,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Download,
+  ReceiptText,
   Search,
   ArrowDownUp,
   ShieldAlert,
@@ -35,6 +37,7 @@ import type { InvestmentType, UserAccount } from "../types/finance";
 import { formatCurrency } from "../utils/money";
 import { calculateBalanceStats, getAuthoritativeBalance } from "../utils/balance";
 import { usePersistentState } from "../hooks/usePersistentState";
+import { defaultFeatureFlags, isFeatureEnabled } from "../utils/storage";
 import { groupCandles } from "../utils/candleGrouping";
 
 const HighchartsStockChart =
@@ -205,6 +208,31 @@ interface Props {
 }
 
 const Dashboard = ({ user, onAdd }: Props) => {
+  const featureFlags = { ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) };
+  const tradingEnabled = isFeatureEnabled(featureFlags, "transactions");
+  const incomeEnabled = isFeatureEnabled(featureFlags, "income");
+  const expensesEnabled = isFeatureEnabled(featureFlags, "expenses");
+  const investmentEnabled = isFeatureEnabled(featureFlags, "investment");
+  const personalFinance = useMemo(() => {
+    const monthKey = formatDateKey(new Date()).slice(0, 7);
+    const incomes = user.incomes ?? [];
+    const expenses = user.expenses ?? [];
+    const incomeMonth = incomes
+      .filter((entry) => entry.date.slice(0, 7) === monthKey)
+      .reduce((sum, entry) => sum + entry.amount, 0);
+    const expenseMonth = expenses
+      .filter((entry) => entry.date.slice(0, 7) === monthKey)
+      .reduce((sum, entry) => sum + entry.amount, 0);
+    return {
+      incomeMonth,
+      expenseMonth,
+      incomeTotal: incomes.reduce((sum, entry) => sum + entry.amount, 0),
+      expenseTotal: expenses.reduce((sum, entry) => sum + entry.amount, 0),
+      incomeCount: incomes.length,
+      expenseCount: expenses.length,
+      netMonth: incomeMonth - expenseMonth,
+    };
+  }, [user.incomes, user.expenses]);
   const dashboardRef = useRef<HTMLDivElement>(null);
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
   const [currentLocalDate, setCurrentLocalDate] = useState(() => formatDateKey(new Date()));
@@ -1875,7 +1903,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
 
   return (
     <div className="page-content dashboard-page" ref={dashboardRef}>
-      {!user.transactions.length && (
+      {tradingEnabled && !user.transactions.length && (
         <div className="storage-info dashboard-intro">
           <div className="storage-icon">+</div>
 
@@ -1913,7 +1941,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         </div>
 
         <div className="dashboard-actions">
-          <label className="dashboard-period-control">
+          {tradingEnabled && <label className="dashboard-period-control">
             <span className="sr-only">Dashboard performance period</span>
             <select
               className="period-selector"
@@ -1923,7 +1951,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
             >
               {dashboardPerformancePeriods.map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}
             </select>
-          </label>
+          </label>}
 
           <button className="secondary-button" onClick={async () => {
             const { exportFinanceToExcel } = await import("../utils/excel");
@@ -1933,12 +1961,62 @@ const Dashboard = ({ user, onAdd }: Props) => {
             Export Excel
           </button>
 
-          <button className="primary-button" onClick={onAdd}>
-            + Add today's result
-          </button>
+          {tradingEnabled && (
+            <button className="primary-button" onClick={onAdd}>
+              + Add today's result
+            </button>
+          )}
         </div>
       </div>
 
+      {(incomeEnabled || expensesEnabled) && (
+        <div className="stats-grid" style={{ marginBottom: 20 }}>
+          {incomeEnabled && (
+            <StatCard
+              title="Total income"
+              value={personalFinance.incomeTotal}
+              formatValue={(value) => formatCurrency(value, user.currency)}
+              subtitle={`${formatCurrency(personalFinance.incomeMonth, user.currency)} this month · ${personalFinance.incomeCount} ${personalFinance.incomeCount === 1 ? "record" : "records"}`}
+              icon={<ArrowDownLeft size={19} />}
+              colorVariant="green"
+            />
+          )}
+          {expensesEnabled && (
+            <StatCard
+              title="Total expenses"
+              value={personalFinance.expenseTotal}
+              formatValue={(value) => formatCurrency(value, user.currency)}
+              subtitle={`${formatCurrency(personalFinance.expenseMonth, user.currency)} this month · ${personalFinance.expenseCount} ${personalFinance.expenseCount === 1 ? "record" : "records"}`}
+              positive={false}
+              icon={<ReceiptText size={19} />}
+              colorVariant="red"
+            />
+          )}
+          {incomeEnabled && expensesEnabled && (
+            <StatCard
+              title="Net this month"
+              value={personalFinance.netMonth}
+              formatValue={(value) => formatCurrency(value, user.currency)}
+              subtitle={`Income ${formatCurrency(personalFinance.incomeMonth, user.currency)} minus expenses ${formatCurrency(personalFinance.expenseMonth, user.currency)}`}
+              positive={personalFinance.netMonth >= 0}
+              icon={<Wallet size={19} />}
+              colorVariant="blue"
+            />
+          )}
+        </div>
+      )}
+
+      {!tradingEnabled && !incomeEnabled && !expensesEnabled && (
+        <div className="storage-info dashboard-intro">
+          <div className="storage-icon">+</div>
+          <div>
+            <strong>No modules are switched on</strong>
+            <p>Turn on Income, Expenses, or Transactions in Settings → Features to see dashboard cards.</p>
+          </div>
+        </div>
+      )}
+
+      {tradingEnabled && (<>
       {configuredDailyLossLimit > 0 && (
         <section className={`dashboard-risk-guard ${dailyLossLimitState}`} aria-label="Daily loss limit status" role="status">
           <div className="dashboard-risk-guard-icon"><ShieldAlert size={18} /></div>
@@ -2162,7 +2240,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           </div>
         </section>
 
-        {(user.investments ?? []).some((holding) => !holding.isClosed) && <section className="dashboard-portfolio-lens" aria-label="Portfolio exposure and scenario analysis">
+        {investmentEnabled && (user.investments ?? []).some((holding) => !holding.isClosed) && <section className="dashboard-portfolio-lens" aria-label="Portfolio exposure and scenario analysis">
           <div className="dashboard-portfolio-lens-heading">
             <div><span>PORTFOLIO ANALYTICS</span><h2>Portfolio mix &amp; what-if scenarios</h2><p>{portfolioTypeFilter === "all" ? "Open positions and estimated value changes" : `${INVESTMENT_TYPE_LABELS[portfolioTypeFilter]} holdings and estimated value changes`}</p></div>
             <div className="dashboard-portfolio-heading-controls">
@@ -2293,6 +2371,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           </div>
         </ChartPanel>
       </div>
+      </>)}
 
       {fullscreenChart && (
         <Suspense fallback={null}>

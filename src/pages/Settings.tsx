@@ -1091,6 +1091,8 @@ const Settings = ({ user, onSave }: Props) => {
             <div className="features-grid">
               {(
                 [
+                  { key: "income"                 as const, label: "Income",                 description: "Track salary, dividends, and other income outside trading." },
+                  { key: "expenses"               as const, label: "Expenses",               description: "Track personal spending and include it in your balance." },
                   { key: "transactions"           as const, label: "Transactions",             description: "Full trading ledger. Add, edit, and review every profit and loss entry." },
                   { key: "tradeSignal"             as const, label: "Trade Signals",            description: "Live market signals, fear & greed index, and VIX momentum indicators." },
                   { key: "analytics"               as const, label: "Analytics",                description: "Deep performance charts, drawdown analysis, and trading pattern insights." },
@@ -1101,6 +1103,7 @@ const Settings = ({ user, onSave }: Props) => {
                   { key: "investment"              as const, label: "Investment",               description: "Portfolio tracker for stocks, mutual funds, crypto, gold, and FDs." },
                   { key: "diversificationAnalysis" as const, label: "Diversification Analysis", description: "Visual breakdown of your portfolio allocation across asset classes." },
                   { key: "rebalancePlanner"        as const, label: "Rebalancing Planner",      description: "Target-weight rebalancing tool to keep your portfolio allocation on track." },
+                  { key: "chat"                    as const, label: "Chat Assistant",          description: "Ask questions about your saved money data in a chat, and add records from the chat." },
                   { key: "aiAnalysis"              as const, label: "AI Analysis",              description: "AI-powered trade review, pattern detection, and smart entry suggestions." },
                   { key: "scenarioLab"             as const, label: "Scenario Lab",             description: "What-if simulation tool to model risk and project trading outcomes." },
                   { key: "notifications"           as const, label: "Notifications",            description: "Daily trading reminders and weekday check-in notification history." },

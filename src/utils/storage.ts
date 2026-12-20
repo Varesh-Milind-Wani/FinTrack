@@ -1,7 +1,12 @@
 import type { Transaction, UserAccount, FeatureFlags } from "../types/finance";
 
-/** All features are OFF by default for new users. */
+/**
+ * Real-data modules (Income, Expenses) start ON so a new account is usable.
+ * Every other module starts OFF.
+ */
 export const defaultFeatureFlags = (): FeatureFlags => ({
+  income: true,
+  expenses: true,
   transactions: false,
   tradeSignal: false,
   analytics: false,
@@ -13,18 +18,20 @@ export const defaultFeatureFlags = (): FeatureFlags => ({
   diversificationAnalysis: false,
   rebalancePlanner: false,
   aiAnalysis: false,
+  chat: true,
   scenarioLab: false,
   notifications: false,
 });
 
-/** Returns true when a feature is enabled. Absent key = disabled (OFF by default). */
+/** Returns true when a feature is enabled. Absent key falls back to that flag's default. */
 export const isFeatureEnabled = (
   flags: FeatureFlags | undefined,
   key: keyof FeatureFlags
 ): boolean => {
-  if (!flags) return false;
+  const fallback = defaultFeatureFlags()[key] === true;
+  if (!flags) return fallback;
   const value = flags[key];
-  return value === undefined ? false : value;
+  return value === undefined ? fallback : value;
 };
 
 const USERS_KEY = "fintrack_users";
@@ -97,11 +104,16 @@ const normalizeUser = (user: UserAccount): UserAccount => ({
           (income) => Boolean(income) && typeof income.id === "string" && Number.isFinite(income.amount)
         )
       : [];
+    const lends = Array.isArray(user.lends)
+      ? user.lends.filter(
+          (lend) => Boolean(lend) && typeof lend.id === "string" && Number.isFinite(lend.amount)
+        )
+      : [];
     const lockedMonths = Array.isArray(user.lockedMonths)
       ? [...new Set(user.lockedMonths.filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)))]
       : [];
 
-    return { defaultCostSchedules: schedules, transactions, expenses, incomes, lockedMonths };
+    return { defaultCostSchedules: schedules, transactions, expenses, incomes, lends, lockedMonths };
   })(),
   name: user.name ?? "",
   email: user.email ?? "",

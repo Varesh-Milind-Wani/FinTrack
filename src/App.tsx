@@ -1,9 +1,10 @@
-import { BarChart3, Bell, BellRing, CircleDollarSign, CreditCard, LayoutDashboard, Menu, Plus, X } from "lucide-react";
+import { Banknote, BarChart3, Bell, BellRing, CircleDollarSign, CreditCard, LayoutDashboard, Menu, Plus, ReceiptText, X } from "lucide-react";
 import { lazy, Suspense, useState, useEffect } from "react";
 
 import Sidebar from "./components/Sidebar";
 import AddTransactionModal from "./components/AddTransactionModal";
 import { useAppDialog } from "./components/AppDialog";
+import { useTheme } from "./hooks/useTheme";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Analytics = lazy(() => import("./pages/Analytics"));
@@ -18,6 +19,7 @@ const AIAnalysis = lazy(() => import("./pages/AIAnalysis"));
 const InvestmentPage = lazy(() => import("./pages/Investment"));
 const Expenses = lazy(() => import("./pages/Expenses"));
 const Income = lazy(() => import("./pages/Income"));
+const Lend = lazy(() => import("./pages/Lend"));
 const Reports = lazy(() => import("./pages/Reports"));
 const WeeklyAnalysis = lazy(() => import("./pages/WeeklyAnalysis"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -66,6 +68,7 @@ type AppPage =
   | "ai-analysis"
   | "investment"
   | "expenses"
+  | "lend"
   | "profile"
   | "scenario-lab"
   | "diversification-analysis"
@@ -107,6 +110,8 @@ const DisabledFeaturePage = ({ name, onGoHome }: { name: string; onGoHome: () =>
 
 /** Maps each page key to the FeatureFlags key that guards it. */
 const PAGE_FEATURE_MAP: Partial<Record<AppPage, keyof FeatureFlags>> = {
+  income: "income",
+  expenses: "expenses",
   transactions: "transactions",
   "trade-signal": "tradeSignal",
   analytics: "analytics",
@@ -118,12 +123,15 @@ const PAGE_FEATURE_MAP: Partial<Record<AppPage, keyof FeatureFlags>> = {
   "diversification-analysis": "diversificationAnalysis",
   "rebalance-planner": "rebalancePlanner",
   "ai-analysis": "aiAnalysis",
+  chat: "chat",
   "scenario-lab": "scenarioLab",
   notifications: "notifications",
 };
 
 /** Human-readable labels for disabled-feature screen. */
 const PAGE_LABELS: Partial<Record<AppPage, string>> = {
+  income: "Income",
+  expenses: "Expenses",
   transactions: "Transactions",
   "trade-signal": "Trade Signals",
   analytics: "Analytics",
@@ -135,6 +143,7 @@ const PAGE_LABELS: Partial<Record<AppPage, string>> = {
   "diversification-analysis": "Diversification Analysis",
   "rebalance-planner": "Rebalancing Planner",
   "ai-analysis": "AI Analysis",
+  chat: "Chat Assistant",
   "scenario-lab": "Scenario Lab",
   notifications: "Notifications",
 };
@@ -156,6 +165,7 @@ const PAGE_TITLES: Record<AppPage, string> = {
   "ai-analysis": "AI Analysis",
   investment: "Investment",
   expenses: "Expenses",
+  lend: "Lend",
   profile: "Profile",
   "scenario-lab": "Scenario Lab",
   "diversification-analysis": "Diversification Analysis",
@@ -178,6 +188,7 @@ const APP_PAGES: AppPage[] = [
   "ai-analysis",
   "investment",
   "expenses",
+  "lend",
   "profile",
   "scenario-lab",
   "diversification-analysis",
@@ -206,6 +217,7 @@ const getSavedPage = (userId: string): AppPage => {
 
 const App = () => {
   const { alert: showAlert, confirm: showConfirm } = useAppDialog();
+  const { theme, setTheme } = useTheme();
   const [user, setUser] =
     useState<UserAccount | null>(
       () => getCurrentUser()
@@ -606,6 +618,18 @@ const App = () => {
     return isFeatureEnabled(flags, flagKey);
   };
 
+  /** Bottom bar tabs: only modules that are switched ON, max three. */
+  const mobileTabs = [
+    ...(isPageEnabled("transactions") ? [{ page: "transactions" as AppPage, label: "Trades", icon: CreditCard }] : []),
+    ...(isPageEnabled("income") ? [{ page: "income" as AppPage, label: "Income", icon: CircleDollarSign }] : []),
+    ...(isPageEnabled("expenses") ? [{ page: "expenses" as AppPage, label: "Expenses", icon: ReceiptText }] : []),
+    { page: "lend" as AppPage, label: "Lend", icon: Banknote },
+    ...(isPageEnabled("analytics") ? [{ page: "analytics" as AppPage, label: "Insights", icon: BarChart3 }] : []),
+  ].slice(0, 3);
+  const showMobileAdd = isPageEnabled("transactions");
+  const mobileTabsBeforeAdd = showMobileAdd ? Math.ceil(mobileTabs.length / 2) : mobileTabs.length;
+  const mobileTabColumns = 2 + mobileTabs.length + (showMobileAdd ? 1 : 0);
+
   const todayLabel = new Date().toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
@@ -703,10 +727,12 @@ const App = () => {
               )}
             </button>
 
-            <button type="button" className="primary-button ft-topbar-add" onClick={openNewTransaction}>
-              <Plus size={16} />
-              <span>New transaction</span>
-            </button>
+            {isPageEnabled("transactions") && (
+              <button type="button" className="primary-button ft-topbar-add" onClick={openNewTransaction}>
+                <Plus size={16} />
+                <span>New transaction</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -733,6 +759,8 @@ const App = () => {
         ) : activePage === "profile" ? (
           <Profile
             user={user}
+            theme={theme}
+            onThemeChange={setTheme}
             onSave={(updatedUser) => {
               updateUser(updatedUser);
               setUser(updatedUser);
@@ -816,10 +844,14 @@ const App = () => {
             <DisabledFeaturePage name={PAGE_LABELS["withdrawals"]!} onGoHome={() => handlePageChange("settings")} />
           )
         ) : activePage === "chat" ? (
-          <Chat
-            onAddTransaction={handleSaveTransaction}
-            user={user}
-          />
+          isPageEnabled("chat") ? (
+            <Chat
+              onAddTransaction={handleSaveTransaction}
+              user={user}
+            />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["chat"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "ai-analysis" ? (
           isPageEnabled("ai-analysis") ? (
             <AIAnalysis user={user} onSave={handleSaveTransaction} onSaveReviewed={handleSaveReviewedTrades} />
@@ -839,9 +871,25 @@ const App = () => {
             <DisabledFeaturePage name={PAGE_LABELS["investment"]!} onGoHome={() => handlePageChange("settings")} />
           )
         ) : activePage === "expenses" ? (
-          <Expenses user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
+          isPageEnabled("expenses") ? (
+            <Expenses user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["expenses"]!} onGoHome={() => handlePageChange("settings")} />
+          )
+        ) : activePage === "lend" ? (
+          <Lend
+            user={user}
+            onSave={(updatedUser) => {
+              updateUser(updatedUser);
+              setUser(updatedUser);
+            }}
+          />
         ) : activePage === "income" ? (
-          <Income user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
+          isPageEnabled("income") ? (
+            <Income user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["income"]!} onGoHome={() => handlePageChange("settings")} />
+          )
         ) : activePage === "scenario-lab" ? (
           isPageEnabled("scenario-lab") ? (
             <ScenarioLab user={user} />
@@ -890,7 +938,13 @@ const App = () => {
           </div>
         </footer>
 
-      <nav className="ft-tabbar" aria-label="Mobile navigation">
+      <nav
+        className="ft-tabbar"
+        aria-label="Mobile navigation"
+        style={{
+          gridTemplateColumns: `repeat(${mobileTabColumns}, minmax(0, 1fr))`,
+        }}
+      >
         <button
           type="button"
           className={activePage === "dashboard" ? "ft-tab active" : "ft-tab"}
@@ -901,34 +955,48 @@ const App = () => {
           <span>Home</span>
         </button>
 
-        <button
-          type="button"
-          className={activePage === "transactions" ? "ft-tab active" : "ft-tab"}
-          onClick={() => handlePageChange("transactions")}
-          aria-current={activePage === "transactions" ? "page" : undefined}
-        >
-          <CreditCard size={20} />
-          <span>Trades</span>
-        </button>
+        {mobileTabs.slice(0, mobileTabsBeforeAdd).map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.page}
+              type="button"
+              className={activePage === tab.page ? "ft-tab active" : "ft-tab"}
+              onClick={() => handlePageChange(tab.page)}
+              aria-current={activePage === tab.page ? "page" : undefined}
+            >
+              <Icon size={20} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
 
-        <button
-          type="button"
-          className="ft-tab ft-tab-add"
-          onClick={openNewTransaction}
-          aria-label="Add transaction"
-        >
-          <span className="ft-tab-add-circle"><Plus size={24} /></span>
-        </button>
+        {isPageEnabled("transactions") && (
+          <button
+            type="button"
+            className="ft-tab ft-tab-add"
+            onClick={openNewTransaction}
+            aria-label="Add transaction"
+          >
+            <span className="ft-tab-add-circle"><Plus size={24} /></span>
+          </button>
+        )}
 
-        <button
-          type="button"
-          className={activePage === "analytics" ? "ft-tab active" : "ft-tab"}
-          onClick={() => handlePageChange("analytics")}
-          aria-current={activePage === "analytics" ? "page" : undefined}
-        >
-          <BarChart3 size={20} />
-          <span>Insights</span>
-        </button>
+        {mobileTabs.slice(mobileTabsBeforeAdd).map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.page}
+              type="button"
+              className={activePage === tab.page ? "ft-tab active" : "ft-tab"}
+              onClick={() => handlePageChange(tab.page)}
+              aria-current={activePage === tab.page ? "page" : undefined}
+            >
+              <Icon size={20} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
 
         <button
           type="button"

@@ -1,5 +1,6 @@
 import {
   Activity,
+  Banknote,
   BarChart3,
   BellRing,
   ChartCandlestick,
@@ -36,6 +37,7 @@ type PageKey =
   | "notifications"
   | "withdrawals"
   | "income"
+  | "lend"
   | "settings"
   | "chat"
   | "ai-analysis"
@@ -120,8 +122,9 @@ const Sidebar = ({
     {
       label: "Personal finance",
       items: [
-        { page: "income", label: "Income", icon: CircleDollarSign, visible: true },
-        { page: "expenses", label: "Expenses", icon: ReceiptText, visible: true },
+        { page: "income", label: "Income", icon: CircleDollarSign, visible: feat("income") },
+        { page: "expenses", label: "Expenses", icon: ReceiptText, visible: feat("expenses") },
+        { page: "lend", label: "Lend", icon: Banknote, visible: true },
         { page: "reports", label: "Reports", icon: FileBarChart, visible: feat("reports") },
         { page: "weekly-analysis", label: "Weekly Analysis", icon: Activity, visible: feat("weeklyAnalysis") },
       ],
@@ -129,7 +132,7 @@ const Sidebar = ({
     {
       label: "Assistant",
       items: [
-        { page: "chat", label: "Chat Assistant", icon: MessageCircle, visible: true, beta: true },
+        { page: "chat", label: "Chat Assistant", icon: MessageCircle, visible: feat("chat"), beta: true },
         { page: "ai-analysis", label: "AI Analysis", icon: Sparkles, visible: feat("aiAnalysis"), beta: true },
       ],
     },

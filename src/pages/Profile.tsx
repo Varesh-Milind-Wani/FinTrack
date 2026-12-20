@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { CircleUserRound, Save } from "lucide-react";
+import { CircleUserRound, Moon, Save, Sun, SunMoon } from "lucide-react";
+import type { Theme } from "../hooks/useTheme";
 import type { UserAccount } from "../types/finance";
 
 interface Props {
   user: UserAccount;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
   onSave: (updatedUser: UserAccount) => void;
 }
 
-const Profile = ({ user, onSave }: Props) => {
+const Profile = ({ user, theme, onThemeChange, onSave }: Props) => {
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [message, setMessage] = useState<string | null>(null);
@@ -68,6 +71,44 @@ const Profile = ({ user, onSave }: Props) => {
             <button className="primary-button" type="submit"><Save size={16} /> Save profile</button>
           </div>
         </form>
+      </section>
+
+      <section className="chart-panel profile-theme-panel" aria-labelledby="profile-theme-title">
+        <div className="chart-panel-header">
+          <div>
+            <h3 id="profile-theme-title"><SunMoon size={18} /> Appearance</h3>
+            <p>Choose the colour mode for your FinTrack workspace.</p>
+          </div>
+        </div>
+        <div className="profile-theme-row">
+          <div className="profile-theme-copy">
+            <strong>{theme === "light" ? "White mode" : "Dark mode"}</strong>
+            <span>
+              {theme === "light"
+                ? "Light surfaces, dark text and soft borders across every page."
+                : "Black canvas with charcoal panels and light text across every page."}
+            </span>
+          </div>
+          <div className="profile-theme-switch" role="group" aria-label="Colour mode">
+            <span className="profile-theme-thumb" data-theme={theme} aria-hidden="true" />
+            <button
+              type="button"
+              className={theme === "dark" ? "active" : ""}
+              aria-pressed={theme === "dark"}
+              onClick={() => onThemeChange("dark")}
+            >
+              <Moon size={14} /> Dark
+            </button>
+            <button
+              type="button"
+              className={theme === "light" ? "active" : ""}
+              aria-pressed={theme === "light"}
+              onClick={() => onThemeChange("light")}
+            >
+              <Sun size={14} /> White
+            </button>
+          </div>
+        </div>
       </section>
 
       <section className="profile-account-note" aria-label="Profile account information">
