@@ -29,6 +29,17 @@ export const getExpenseTotal = (user: UserAccount): number => {
 };
 
 /**
+ * Money lent to people that has not been received back yet.
+ * This amount is not available to spend, so it is removed from the balance.
+ * It comes back as soon as the lend is marked as returned.
+ */
+export const getOutstandingLending = (user: UserAccount): number => {
+  return (user.lendings ?? [])
+    .filter((entry) => entry.status !== "returned" && Number.isFinite(entry.amount) && entry.amount > 0)
+    .reduce((sum, entry) => sum + entry.amount, 0);
+};
+
+/**
  * Calculate current trading balance from net transaction amounts plus any
  * manual rebalance saved in Settings.
  */
@@ -39,6 +50,8 @@ export const calculateCurrentBalance = (user: UserAccount): number => {
     return totals;
   }, { totalProfit: 0, totalLoss: 0 });
 
+  // Money lent out is subtracted once, in getAuthoritativeBalance, so a
+  // saved or calculated base balance is never reduced twice.
   return user.startingBalance + totalProfit - totalLoss - getExpenseTotal(user) + (user.balanceAdjustment ?? 0);
 };
 
@@ -58,8 +71,9 @@ export const getAuthoritativeBalance = (user: UserAccount): number => {
       ? user.currentBalance
       : calculateCurrentBalance(user);
 
-  // Add investment total if toggle is ON
-  return tradingBalance + getInvestmentTotal(user);
+  // Add investment total if toggle is ON, then remove money that is still
+  // with people it was lent to. Returned lends are back in the balance.
+  return tradingBalance + getInvestmentTotal(user) - getOutstandingLending(user);
 };
 
 /**
@@ -76,7 +90,7 @@ export const calculateBalanceStats = (user: UserAccount) => {
   const hasManualBalance = user.currentBalance != null && user.currentBalance >= 0;
   const currentBalance = (hasManualBalance
     ? (user.currentBalance ?? 0)
-    : user.startingBalance + totalProfit - totalLoss - getExpenseTotal(user) + (user.balanceAdjustment ?? 0)) + investmentTotal;
+    : user.startingBalance + totalProfit - totalLoss - getExpenseTotal(user) + (user.balanceAdjustment ?? 0)) + investmentTotal - getOutstandingLending(user);
   const netPerformance = currentBalance - user.startingBalance;
 
   return {

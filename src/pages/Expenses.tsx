@@ -4,6 +4,7 @@ import type { Expense, UserAccount } from "../types/finance";
 import { formatCurrency } from "../utils/money";
 import { useAppDialog } from "../components/AppDialog";
 import PersonalCashFlowTable from "../components/PersonalCashFlowTable";
+import CashFlowAnalytics from "../components/CashFlowAnalytics";
 import ExpenseMonthChartDialog from "../components/ExpenseMonthChartDialog";
 import RecordDataTools from "../components/RecordDataTools";
 import { mergeRecordsById } from "../utils/recordDataTransfer";
@@ -96,13 +97,22 @@ const Expenses = ({ user, onSave }: Props) => {
     const timer = window.setTimeout(() => setCurrentMonthKey(monthKeyFor(new Date())), Math.max(1000, nextMonth.getTime() - now.getTime()));
     return () => window.clearTimeout(timer);
   }, [currentMonthKey]);
-  const { total, thisMonth } = useMemo(() => {
+  const previousMonthKey = useMemo(() => {
+    const [year, month] = currentMonthKey.split("-").map(Number);
+    const previous = new Date(year, month - 2, 1);
+    return monthKeyFor(previous);
+  }, [currentMonthKey]);
+  const { total, thisMonth, lastMonth } = useMemo(() => {
     return expenses.reduce((totals, expense) => {
+      if (!Number.isFinite(expense.amount)) return totals;
       totals.total += expense.amount;
-      if (expense.date.slice(0, 7) === currentMonthKey) totals.thisMonth += expense.amount;
+      const monthKey = expense.date.slice(0, 7);
+      if (monthKey === currentMonthKey) totals.thisMonth += expense.amount;
+      if (monthKey === previousMonthKey) totals.lastMonth += expense.amount;
       return totals;
-    }, { total: 0, thisMonth: 0 });
-  }, [expenses, currentMonthKey]);
+    }, { total: 0, thisMonth: 0, lastMonth: 0 });
+  }, [currentMonthKey, expenses, previousMonthKey]);
+  const monthChange = lastMonth > 0 ? (thisMonth - lastMonth) / lastMonth * 100 : null;
   const fmt = (value: number) => formatCurrency(value, user.currency);
   const currentMonthIncome = (user.incomes ?? []).reduce((sum, income) => income.date.slice(0, 7) === currentMonthKey ? sum + income.amount : sum, 0);
   const cashLeft = currentMonthIncome - thisMonth;
@@ -142,11 +152,12 @@ const Expenses = ({ user, onSave }: Props) => {
     </div>
     <div className="stats-grid-three expense-summary-grid" style={{ marginBottom: 24 }}>
       <div className="stat-card"><div className="stat-card-top"><div className="stat-icon loss"><ReceiptText size={19} /></div><span>Total expenses</span></div><div className="stat-value negative">{fmt(total)}</div><div className="stat-trend neutral">All recorded spending</div></div>
-      <button type="button" className="stat-card stat-card-action" onClick={() => setExpenseChartOpen(true)} aria-label={`View ${new Date(`${currentMonthKey}-01T12:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" })} spending chart`}><div className="stat-card-top"><div className="stat-icon cost"><ReceiptText size={19} /></div><span>This month</span></div><div className="stat-value cost">{fmt(thisMonth)}</div><div className="stat-trend neutral">Current month spending · Click to view</div></button>
+      <button type="button" className="stat-card stat-card-action" onClick={() => setExpenseChartOpen(true)} aria-label={`View ${new Date(`${currentMonthKey}-01T12:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" })} spending chart`}><div className="stat-card-top"><div className="stat-icon cost"><ReceiptText size={19} /></div><span>This month</span></div><div className="stat-value cost">{fmt(thisMonth)}</div><div className={`stat-trend ${monthChange === null ? "neutral" : monthChange > 0 ? "negative" : "positive"}`}>{monthChange === null ? "Current month spending · Click to view chart" : `${monthChange > 0 ? "+" : "−"}${Math.abs(monthChange).toFixed(1)}% vs ${fmt(lastMonth)} last month · Click to view chart`}</div></button>
       <div className="stat-card"><div className="stat-card-top"><div className="stat-icon blue"><ReceiptText size={19} /></div><span>Records</span></div><div className="stat-value">{expenses.length}</div><div className="stat-trend neutral">Expense entries saved</div></div>
       <div className={`stat-card cash-left-summary-card ${cashLeft < 0 ? "is-negative" : ""}`}><div className="stat-card-top"><div className="stat-icon profit"><ReceiptText size={19} /></div><span>Cash left this month</span></div><div className={`stat-value ${cashLeft < 0 ? "negative" : "positive"}`}>{fmt(cashLeft)}</div><div className="stat-trend neutral">Recorded income minus expenses</div></div>
     </div>
-    <PersonalCashFlowTable mode="expense" incomes={user.incomes ?? []} expenses={expenses} currency={user.currency} onEditExpense={openEdit} onDeleteExpense={(id) => { void remove(id); }} />
+    <CashFlowAnalytics mode="expense" expenses={expenses} currency={user.currency} onAdd={openAdd} />
+    <PersonalCashFlowTable mode="expense" incomes={user.incomes ?? []} expenses={expenses} currency={user.currency} onEditExpense={openEdit} onDeleteExpense={(id) => { void remove(id); }} onAdd={openAdd} />
     {expenseChartOpen && <ExpenseMonthChartDialog expenses={expenses} monthKey={currentMonthKey} currency={user.currency} onClose={() => setExpenseChartOpen(false)} />}
     {modalOpen && <div className="modal-overlay" onMouseDown={(event) => event.target === event.currentTarget && setModalOpen(false)}><div className="transaction-modal expense-modal"><div className="modal-header"><div><span className="eyebrow">{editing ? "EDIT EXPENSE" : "NEW EXPENSE"}</span><h2>{editing ? "Edit expense" : "Add expense"}</h2></div><button className="close-button" onClick={() => setModalOpen(false)} aria-label="Close"><X size={18} /></button></div><div className="modal-body"><div className="form-grid"><label>Expense name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="e.g. Grocery shopping" /></label><fieldset className="expense-category-field"><legend>Categories</legend><div className="expense-category-options">{categories.map((item) => <label key={item}><input type="checkbox" checked={form.categories.includes(item)} onChange={() => toggleExpenseCategory(item)} /><span>{item}</span></label>)}</div><small>Select every category that applies.</small></fieldset><label>Amount ({user.currency})<input type="text" inputMode="decimal" value={amountExpression} onChange={(event) => setAmountExpression(event.target.value)} placeholder="e.g. 56 + 443" aria-describedby="expense-amount-help" /><small id="expense-amount-help" className={amountCalculation.error ? "expense-calculation-error" : "expense-calculation-result"}>{amountCalculation.value == null ? amountCalculation.error : `Calculated amount: ${new Intl.NumberFormat(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amountCalculation.value)} ${user.currency}`}</small><div className="expense-calculation-keys" aria-label="Calculation operators">{["+", "−", "×", "÷", "(", ")"].map((operator) => <button type="button" key={operator} onClick={() => setAmountExpression((value) => `${value}${operator}`)}>{operator}</button>)}</div></label><label>Date<input type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label></div><label className="expense-note">Note<textarea value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Optional details" /></label><span className="expense-currency-hint">Entered in {user.currency}; amounts are displayed in your selected currency.</span></div><div className="modal-footer"><button className="secondary-button" onClick={() => setModalOpen(false)}>Cancel</button><button className="primary-button" onClick={save} disabled={!form.name.trim() || !form.categories.length || amountCalculation.value == null || amountCalculation.value <= 0}>Save expense</button></div></div></div>}
   </div>;

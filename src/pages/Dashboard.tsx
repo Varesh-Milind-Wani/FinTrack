@@ -13,6 +13,7 @@ echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import ReactECharts from "echarts-for-react";
 import type { EChartsInstance } from "echarts-for-react";
 import {
+  ArrowDownLeft,
   BarChart3,
   CalendarDays,
   ChevronLeft,
@@ -20,6 +21,8 @@ import {
   Download,
   Search,
   ArrowDownUp,
+  PiggyBank,
+  ReceiptText,
   ShieldAlert,
   TrendingDown,
   TrendingUp,
@@ -164,6 +167,22 @@ const getTimeGreeting = (hour: number) => {
   return "Good night";
 };
 
+const MiniSparkline = ({ values, tone }: { values: number[]; tone: string }) => {
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const points = values
+    .map((value, index) => `${(index / (values.length - 1)) * 100},${28 - ((value - min) / span) * 24}`)
+    .join(" ");
+
+  return (
+    <svg className="dashboard-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <polyline points={points} fill="none" stroke={tone} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+};
+
 const createDailySeries = (
   startDate: Date,
   endDate: Date,
@@ -202,9 +221,11 @@ const createDailySeries = (
 interface Props {
   user: UserAccount;
   onAdd: () => void;
+  /** When the Transactions module is OFF, trade entry actions are hidden. */
+  transactionsEnabled?: boolean;
 }
 
-const Dashboard = ({ user, onAdd }: Props) => {
+const Dashboard = ({ user, onAdd, transactionsEnabled = true }: Props) => {
   const dashboardRef = useRef<HTMLDivElement>(null);
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
   const [currentLocalDate, setCurrentLocalDate] = useState(() => formatDateKey(new Date()));
@@ -308,6 +329,17 @@ const Dashboard = ({ user, onAdd }: Props) => {
     chartHeight: number;
     options: Highcharts.Options;
   } | null>(null);
+  const [cashFlowChart, setCashFlowChart] = useState<{
+    title: string;
+    subtitle: string;
+    name: string;
+    color: string;
+    empty: boolean;
+    eyebrow?: string;
+    valueFormat?: "money" | "percent" | "count";
+    summary: Array<{ label: string; value: string; tone?: "positive" | "negative" }>;
+    points: Array<[number, number]>;
+  } | null>(null);
   const [peakTradeChart, setPeakTradeChart] = useState<{
     title: string;
     subtitle: string;
@@ -321,12 +353,13 @@ const Dashboard = ({ user, onAdd }: Props) => {
   const closeFullscreenChart = useCallback(() => setFullscreenChart(null), []);
 
   useEffect(() => {
-    if (!peakTradeChart && !averageTradeChart) return;
+    if (!peakTradeChart && !averageTradeChart && !cashFlowChart) return;
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setPeakTradeChart(null);
         setAverageTradeChart(null);
+        setCashFlowChart(null);
       }
     };
     document.body.style.overflow = "hidden";
@@ -335,7 +368,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [peakTradeChart, averageTradeChart]);
+  }, [peakTradeChart, averageTradeChart, cashFlowChart]);
 
 
   useEffect(() => {
@@ -795,6 +828,118 @@ const Dashboard = ({ user, onAdd }: Props) => {
     return { net, gross, trades };
   }, [user.transactions]);
 
+  // Income, expenses, savings and balance in one place, with monthly history
+  // so each summary card can open a real trend chart.
+  const cashFlowStats = useMemo(() => {
+    const monthMap = new Map<string, { timestamp: number; income: number; expenses: number }>();
+    const addEntry = (dateValue: string, target: "income" | "expenses", amount: number) => {
+      if (!Number.isFinite(amount)) return;
+      const date = parseLocalDate(dateValue);
+      if (!date) return;
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const row = monthMap.get(key) ?? {
+        timestamp: new Date(date.getFullYear(), date.getMonth(), 1).getTime(),
+        income: 0,
+        expenses: 0,
+      };
+      row[target] += amount;
+      monthMap.set(key, row);
+    };
+    (user.incomes ?? []).forEach((entry) => addEntry(entry.date, "income", entry.amount));
+    (user.expenses ?? []).forEach((entry) => addEntry(entry.date, "expenses", entry.amount));
+
+    const rows = [...monthMap.values()].sort((left, right) => left.timestamp - right.timestamp);
+    let runningIncome = 0;
+    let runningExpenses = 0;
+    const cumulative = rows.map((row) => {
+      runningIncome += row.income;
+      runningExpenses += row.expenses;
+      return {
+        timestamp: row.timestamp,
+        income: runningIncome,
+        expenses: runningExpenses,
+        savings: runningIncome - runningExpenses,
+      };
+    });
+
+    const now = new Date();
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const currentMonth = monthMap.get(currentMonthKey) ?? { income: 0, expenses: 0 };
+    const totalIncome = (user.incomes ?? []).reduce((sum, entry) => sum + (Number.isFinite(entry.amount) ? entry.amount : 0), 0);
+    const totalExpenses = (user.expenses ?? []).reduce((sum, entry) => sum + (Number.isFinite(entry.amount) ? entry.amount : 0), 0);
+
+    return {
+      totalIncome,
+      totalExpenses,
+      savings: totalIncome - totalExpenses,
+      thisMonthIncome: currentMonth.income,
+      thisMonthExpenses: currentMonth.expenses,
+      thisMonthSavings: currentMonth.income - currentMonth.expenses,
+      incomeRecords: (user.incomes ?? []).length,
+      expenseRecords: (user.expenses ?? []).length,
+      cumulative,
+    };
+  }, [user.incomes, user.expenses]);
+
+  // Month-by-month trade history so every performance card can open a trend chart.
+  const performanceTrend = useMemo(() => {
+    const monthMap = new Map<string, { timestamp: number; profit: number; loss: number; trades: number; wins: number }>();
+    const now = Date.now();
+    user.transactions.forEach((transaction) => {
+      if (transaction.type !== "profit" && transaction.type !== "loss") return;
+      if (!Number.isFinite(transaction.amount)) return;
+      const date = parseLocalDate(transaction.date);
+      if (!date || date.getTime() > now) return;
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const row = monthMap.get(key) ?? {
+        timestamp: new Date(date.getFullYear(), date.getMonth(), 1).getTime(),
+        profit: 0,
+        loss: 0,
+        trades: 0,
+        wins: 0,
+      };
+      if (transaction.type === "profit") {
+        row.profit += transaction.amount;
+        row.wins += 1;
+      } else {
+        row.loss += transaction.amount;
+      }
+      row.trades += 1;
+      monthMap.set(key, row);
+    });
+
+    const rows = [...monthMap.values()].sort((left, right) => left.timestamp - right.timestamp);
+    let runningProfit = 0;
+    let runningLoss = 0;
+    let runningTrades = 0;
+    let runningWins = 0;
+    const cumulative = rows.map((row) => {
+      runningProfit += row.profit;
+      runningLoss += row.loss;
+      runningTrades += row.trades;
+      runningWins += row.wins;
+      return {
+        timestamp: row.timestamp,
+        profit: runningProfit,
+        loss: runningLoss,
+        net: runningProfit - runningLoss,
+        trades: runningTrades,
+        winRate: runningTrades ? (runningWins / runningTrades) * 100 : 0,
+        balance: user.startingBalance + runningProfit - runningLoss,
+      };
+    });
+
+    return {
+      months: rows.length,
+      cumulative,
+      totalProfit: runningProfit,
+      totalLoss: runningLoss,
+      net: runningProfit - runningLoss,
+      trades: runningTrades,
+      wins: runningWins,
+    };
+  }, [user.startingBalance, user.transactions]);
+
   const portfolioLens = useMemo(() => {
     const openHoldings = (user.investments ?? []).filter((holding) => !holding.isClosed
       && (portfolioTypeFilter === "all" || holding.type === portfolioTypeFilter));
@@ -913,6 +1058,216 @@ const Dashboard = ({ user, onAdd }: Props) => {
     const effectiveStartingBalance = currentBalance - totalProfit + totalLoss;
     return createDailySeries(startDate, endDate, dailyNet, effectiveStartingBalance, currentBalance);
   }, [user.startingBalance, user.transactions, user.createdAt, currentBalance, totalProfit, totalLoss]);
+
+  const openCashFlowTrend = useCallback((kind: "income" | "expenses" | "savings" | "balance" | "profit" | "loss" | "net" | "winrate" | "trades") => {
+    const money = (value: number) => formatCurrency(value, user.currency);
+    const monthsTracked = cashFlowStats.cumulative.length;
+    const savingsRate = cashFlowStats.totalIncome > 0 ? cashFlowStats.savings / cashFlowStats.totalIncome * 100 : null;
+    const flowPoints = (value: (point: (typeof cashFlowStats.cumulative)[number]) => number) =>
+      cashFlowStats.cumulative.map((point) => [point.timestamp, value(point)] as [number, number]);
+    const trendPoints = (value: (point: (typeof performanceTrend.cumulative)[number]) => number) =>
+      performanceTrend.cumulative.map((point) => [point.timestamp, value(point)] as [number, number]);
+    const tradeCount = stats.totalTrades;
+    const winRate = stats.winRate;
+    const balancePoints = (wealthData as Array<[number, number]>).slice(-120);
+    const balanceChange = currentBalance - user.startingBalance;
+
+    const config = {
+      income: {
+        title: "All-time income trend",
+        subtitle: "Cumulative income from your Income records, month by month",
+        name: "Total income",
+        color: "#22c55e",
+        empty: cashFlowStats.incomeRecords === 0,
+        points: flowPoints((point) => point.income),
+        summary: [
+          { label: "All-time income", value: money(cashFlowStats.totalIncome) },
+          { label: "This month", value: money(cashFlowStats.thisMonthIncome) },
+          { label: "Income records", value: String(cashFlowStats.incomeRecords) },
+          { label: "Average per month", value: monthsTracked ? money(cashFlowStats.totalIncome / monthsTracked) : money(0) },
+        ],
+      },
+      expenses: {
+        title: "All-time expense trend",
+        subtitle: "Cumulative spending from your Expenses records, month by month",
+        name: "Total expenses",
+        color: "#ef4444",
+        empty: cashFlowStats.expenseRecords === 0,
+        points: flowPoints((point) => point.expenses),
+        summary: [
+          { label: "All-time expenses", value: money(cashFlowStats.totalExpenses) },
+          { label: "This month", value: money(cashFlowStats.thisMonthExpenses) },
+          { label: "Expense records", value: String(cashFlowStats.expenseRecords) },
+          { label: "Average per month", value: monthsTracked ? money(cashFlowStats.totalExpenses / monthsTracked) : money(0) },
+        ],
+      },
+      savings: {
+        title: "All-time savings trend",
+        subtitle: "Income minus expenses, added up month by month",
+        name: "All-time savings",
+        color: "#4f8cff",
+        empty: cashFlowStats.incomeRecords + cashFlowStats.expenseRecords === 0,
+        points: flowPoints((point) => point.savings),
+        summary: [
+          { label: "All-time savings", value: money(cashFlowStats.savings), tone: cashFlowStats.savings >= 0 ? "positive" as const : "negative" as const },
+          { label: "This month", value: money(cashFlowStats.thisMonthSavings), tone: cashFlowStats.thisMonthSavings >= 0 ? "positive" as const : "negative" as const },
+          { label: "Savings rate", value: savingsRate === null ? "—" : `${savingsRate.toFixed(1)}%` },
+          { label: "Months tracked", value: String(monthsTracked) },
+        ],
+      },
+      balance: {
+        title: "Available balance trend",
+        subtitle: "Your saved balance day by day, after recorded trades and expenses",
+        name: "Available balance",
+        color: "#a78bfa",
+        empty: balancePoints.length < 2,
+        points: balancePoints,
+        summary: [
+          { label: "Current balance", value: money(currentBalance) },
+          { label: "Starting balance", value: money(user.startingBalance) },
+          { label: "Change since start", value: `${balanceChange >= 0 ? "+" : "−"}${money(Math.abs(balanceChange))}`, tone: balanceChange >= 0 ? "positive" as const : "negative" as const },
+          { label: "Recorded trades", value: String(user.transactions.length) },
+        ],
+      },
+      profit: {
+        title: "Profit trend",
+        subtitle: "All-time profit from every recorded trade, month by month",
+        name: "Total profit",
+        color: "#22c55e",
+        eyebrow: "PERFORMANCE TREND",
+        empty: performanceTrend.months === 0,
+        points: trendPoints((point) => point.profit),
+        summary: [
+          { label: "All-time profit", value: money(performanceTrend.totalProfit), tone: "positive" as const },
+          { label: "Winning trades", value: String(performanceTrend.wins) },
+          { label: "Average per month", value: performanceTrend.months ? money(performanceTrend.totalProfit / performanceTrend.months) : money(0) },
+          { label: "Months tracked", value: String(performanceTrend.months) },
+        ],
+      },
+      loss: {
+        title: "Loss trend",
+        subtitle: "All-time losses from every recorded trade, month by month",
+        name: "Total loss",
+        color: "#ef4444",
+        eyebrow: "PERFORMANCE TREND",
+        empty: performanceTrend.months === 0,
+        points: trendPoints((point) => point.loss),
+        summary: [
+          { label: "All-time loss", value: money(performanceTrend.totalLoss), tone: "negative" as const },
+          { label: "Losing trades", value: String(performanceTrend.trades - performanceTrend.wins) },
+          { label: "Average per month", value: performanceTrend.months ? money(performanceTrend.totalLoss / performanceTrend.months) : money(0) },
+          { label: "Months tracked", value: String(performanceTrend.months) },
+        ],
+      },
+      net: {
+        title: "Net performance trend",
+        subtitle: "Profit minus loss from every recorded trade, added up month by month",
+        name: "Net performance",
+        color: "#4f8cff",
+        eyebrow: "PERFORMANCE TREND",
+        empty: performanceTrend.months === 0,
+        points: trendPoints((point) => point.net),
+        summary: [
+          { label: "Net performance", value: money(performanceTrend.net), tone: performanceTrend.net >= 0 ? "positive" as const : "negative" as const },
+          { label: "Recorded trades", value: String(tradeCount) },
+          { label: "Starting balance", value: money(user.startingBalance) },
+          { label: "Months tracked", value: String(performanceTrend.months) },
+        ],
+      },
+      winrate: {
+        title: "Win rate trend",
+        subtitle: "Share of winning trades, measured across all recorded trades",
+        name: "Win rate",
+        color: "#a78bfa",
+        eyebrow: "PERFORMANCE TREND",
+        valueFormat: "percent" as const,
+        empty: performanceTrend.months === 0,
+        points: trendPoints((point) => point.winRate),
+        summary: [
+          { label: "Win rate", value: `${winRate.toFixed(1)}%` },
+          { label: "Winning trades", value: String(performanceTrend.wins) },
+          { label: "Losing trades", value: String(Math.max(0, tradeCount - performanceTrend.wins)) },
+          { label: "Recorded trades", value: String(tradeCount) },
+        ],
+      },
+      trades: {
+        title: "Trade volume trend",
+        subtitle: "Number of recorded trades, added up month by month",
+        name: "Total trades",
+        color: "#38bdf8",
+        eyebrow: "PERFORMANCE TREND",
+        valueFormat: "count" as const,
+        empty: performanceTrend.months === 0,
+        points: trendPoints((point) => point.trades),
+        summary: [
+          { label: "Total trades", value: String(tradeCount) },
+          { label: "Winning trades", value: String(performanceTrend.wins) },
+          { label: "Losing trades", value: String(Math.max(0, tradeCount - performanceTrend.wins)) },
+          { label: "Months tracked", value: String(performanceTrend.months) },
+        ],
+      },
+    }[kind];
+
+    setCashFlowChart(config);
+  }, [cashFlowStats, currentBalance, formatCurrency, performanceTrend, stats.totalTrades, stats.winRate, user.currency, user.startingBalance, user.transactions.length, wealthData]);
+
+  const cashFlowTrendOptions = useMemo<Highcharts.Options | null>(() => {
+    if (!cashFlowChart) return null;
+    const valueFormat = cashFlowChart.valueFormat ?? "money";
+    const formatTrendValue = (value: number) => valueFormat === "percent"
+      ? `${value.toFixed(1)}%`
+      : valueFormat === "count"
+        ? Math.round(value).toLocaleString()
+        : formatMoney(value);
+
+    return {
+      chart: {
+        type: "area",
+        backgroundColor: "transparent",
+        height: 380,
+        animation: false,
+        zooming: { type: "x", resetButton: { relativeTo: "plotBox", position: { align: "right", verticalAlign: "top", x: -10, y: 10 } } },
+      },
+      title: { text: undefined },
+      credits: { enabled: false },
+      legend: { enabled: true },
+      xAxis: {
+        type: "datetime",
+        ordinal: false,
+        lineColor: "#252b36",
+        labels: { style: { color: "#7f8799" } },
+      },
+      yAxis: {
+        opposite: true,
+        title: { text: undefined },
+        gridLineColor: "#222731",
+        labels: { style: { color: "#7f8799" }, formatter: function () { return formatTrendValue(Number(this.value)); } },
+        plotLines: [{ value: 0, color: "#718096", width: 1, dashStyle: "ShortDash" }],
+      },
+      tooltip: {
+        xDateFormat: "%B %Y",
+        pointFormatter: function (this: Highcharts.Point) {
+          return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${formatTrendValue(Number(this.y ?? 0))}</b>`;
+        },
+      },
+      plotOptions: {
+        area: {
+          animation: false,
+          marker: { enabled: cashFlowChart.points.length <= 40, radius: 3 },
+          lineWidth: 2.4,
+          fillOpacity: 0.2,
+          color: cashFlowChart.color,
+          negativeFillColor: "rgba(239, 68, 68, 0.2)",
+        },
+      },
+      series: [{
+        type: "area",
+        name: cashFlowChart.name,
+        data: cashFlowChart.points,
+        color: cashFlowChart.color,
+      }],
+    };
+  }, [cashFlowChart, formatMoney]);
 
   const profitLossData = useMemo(() => {
     const dailyTotals: Record<
@@ -1875,7 +2230,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
 
   return (
     <div className="page-content dashboard-page" ref={dashboardRef}>
-      {!user.transactions.length && (
+      {transactionsEnabled && !user.transactions.length && (
         <div className="storage-info dashboard-intro">
           <div className="storage-icon">+</div>
 
@@ -1933,9 +2288,11 @@ const Dashboard = ({ user, onAdd }: Props) => {
             Export Excel
           </button>
 
-          <button className="primary-button" onClick={onAdd}>
-            + Add today's result
-          </button>
+          {transactionsEnabled && (
+            <button className="primary-button" onClick={onAdd}>
+              + Add today's result
+            </button>
+          )}
         </div>
       </div>
 
@@ -1959,41 +2316,45 @@ const Dashboard = ({ user, onAdd }: Props) => {
           value={currentBalance}
           formatValue={(value) => formatCurrency(value, user.currency)}
           subtitle={
-            `${formatCurrency(Math.abs(netPerformance), user.currency)} ${netPerformance >= 0 ? "above" : "below"} starting balance${user.investmentIncluded && (user.investments ?? []).length > 0 ? " · includes investments" : ""}`
+            `${formatCurrency(Math.abs(netPerformance), user.currency)} ${netPerformance >= 0 ? "above" : "below"} starting balance${user.investmentIncluded && (user.investments ?? []).length > 0 ? " · includes investments" : ""} · view trend`
           }
           positive={netPerformance >= 0}
           icon={<Wallet size={19} />}
           colorVariant="blue"
+          onClick={() => openCashFlowTrend("balance")}
         />
 
         <StatCard
           title="Total profit"
           value={dashboardPerformanceIncludesCosts ? periodStats.totalProfit : periodStats.grossProfit}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.profitCount : periodStats.grossProfitCount} profitable trades · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel.toLowerCase()}`}
+          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.profitCount : periodStats.grossProfitCount} profitable trades · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel.toLowerCase()} · view trend`}
           positive
           icon={<TrendingUp size={19} />}
           colorVariant="green"
+          onClick={() => openCashFlowTrend("profit")}
         />
 
         <StatCard
           title="Total loss"
           value={dashboardPerformanceIncludesCosts ? periodStats.totalLoss : periodStats.grossLoss}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.lossCount : periodStats.grossLossCount} losing trades · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel.toLowerCase()}`}
+          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.lossCount : periodStats.grossLossCount} losing trades · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel.toLowerCase()} · view trend`}
           positive={false}
           icon={<TrendingDown size={19} />}
           colorVariant="red"
+          onClick={() => openCashFlowTrend("loss")}
         />
 
         <StatCard
           title="Net performance"
           value={dashboardPerformanceIncludesCosts ? periodStats.net : periodStats.grossNet}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage) === null ? "Return unavailable" : `${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)! >= 0 ? "+" : ""}${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)!.toFixed(1)}% return`} · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel}`}
+          subtitle={`${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage) === null ? "Return unavailable" : `${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)! >= 0 ? "+" : ""}${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)!.toFixed(1)}% return`} · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel} · view trend`}
           positive={(dashboardPerformanceIncludesCosts ? periodStats.net : periodStats.grossNet) >= 0}
           icon={<BarChart3 size={19} />}
           colorVariant={(dashboardPerformanceIncludesCosts ? periodStats.net : periodStats.grossNet) >= 0 ? "green" : "amber"}
+          onClick={() => openCashFlowTrend("net")}
           className="dashboard-net-performance-card"
           headerAction={<label className="dashboard-pnl-cost-toggle" title="Include transaction costs in dashboard performance" onClick={(event) => event.stopPropagation()}><span>Costs</span><input type="checkbox" role="switch" checked={dashboardPerformanceIncludesCosts} onChange={(event) => setDashboardPerformanceIncludesCosts(event.target.checked)} aria-label="Include transaction costs in dashboard performance" /></label>}
         />
@@ -2004,10 +2365,11 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Win Rate"
           value={periodStats.winRate}
           formatValue={(value) => `${value.toFixed(1)}%`}
-          subtitle={`${periodStats.profitCount} wins, ${periodStats.lossCount} losses · ${dashboardPeriodLabel.toLowerCase()}`}
+          subtitle={`${periodStats.profitCount} wins, ${periodStats.lossCount} losses · ${dashboardPeriodLabel.toLowerCase()} · view trend`}
           positive={periodStats.winRate >= 50}
           icon={<TrendingUp size={19} />}
           colorVariant="purple"
+          onClick={() => openCashFlowTrend("winrate")}
         />
 
         <StatCard
@@ -2036,10 +2398,11 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Total Trades"
           value={periodStats.totalTrades}
           formatValue={(value) => value.toFixed(0)}
-          subtitle={`${dashboardPeriodLabel} transactions`}
+          subtitle={`${dashboardPeriodLabel} transactions · view trend`}
           positive
           icon={<BarChart3 size={19} />}
           colorVariant="blue"
+          onClick={() => openCashFlowTrend("trades")}
         />
       </div>
 
@@ -2071,10 +2434,11 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="1-Year Performance"
           value={oneYearPerformance.net}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${oneYearPerformance.trades} trades · ${oneYearPerformance.returnPercentage === null ? "return % unavailable (no opening balance)" : `${oneYearPerformance.returnPercentage >= 0 ? "+" : ""}${oneYearPerformance.returnPercentage.toFixed(1)}% vs. opening balance`}`}
+          subtitle={`${oneYearPerformance.trades} trades · ${oneYearPerformance.returnPercentage === null ? "return % unavailable (no opening balance)" : `${oneYearPerformance.returnPercentage >= 0 ? "+" : ""}${oneYearPerformance.returnPercentage.toFixed(1)}% vs. opening balance`} · view trend`}
           positive={oneYearPerformance.net >= 0}
           icon={<CalendarDays size={19} />}
           colorVariant={oneYearPerformance.net >= 0 ? "green" : "red"}
+          onClick={() => openCashFlowTrend("net")}
         />
         <StatCard
           className="dashboard-extreme-stat-card"
@@ -2110,6 +2474,58 @@ const Dashboard = ({ user, onAdd }: Props) => {
           onClick={() => openPeakTradeChart("loss")}
         />
       </div>
+
+      {user.incomeTrackingEnabled !== false && user.expenseTrackingEnabled !== false && (
+      <div className="stats-grid">
+        <StatCard
+          title="All-time income"
+          value={cashFlowStats.totalIncome}
+          formatValue={(value) => formatCurrency(value, user.currency)}
+          subtitle={`${formatCurrency(cashFlowStats.thisMonthIncome, user.currency)} this month · ${cashFlowStats.incomeRecords} ${cashFlowStats.incomeRecords === 1 ? "record" : "records"} · view trend`}
+          positive
+          icon={<ArrowDownLeft size={19} />}
+          colorVariant="green"
+          onClick={() => openCashFlowTrend("income")}
+          footerAction={<MiniSparkline values={cashFlowStats.cumulative.map((point) => point.income)} tone="#22c55e" />}
+        />
+
+        <StatCard
+          title="All-time expenses"
+          value={cashFlowStats.totalExpenses}
+          formatValue={(value) => formatCurrency(value, user.currency)}
+          subtitle={`${formatCurrency(cashFlowStats.thisMonthExpenses, user.currency)} this month · ${cashFlowStats.expenseRecords} ${cashFlowStats.expenseRecords === 1 ? "record" : "records"} · view trend`}
+          positive={false}
+          icon={<ReceiptText size={19} />}
+          colorVariant="red"
+          onClick={() => openCashFlowTrend("expenses")}
+          footerAction={<MiniSparkline values={cashFlowStats.cumulative.map((point) => point.expenses)} tone="#ef4444" />}
+        />
+
+        <StatCard
+          title="All-time savings"
+          value={cashFlowStats.savings}
+          formatValue={(value) => formatCurrency(value, user.currency)}
+          subtitle={`${formatCurrency(cashFlowStats.thisMonthSavings, user.currency)} saved this month · income minus expenses · view trend`}
+          positive={cashFlowStats.savings >= 0}
+          icon={<PiggyBank size={19} />}
+          colorVariant="blue"
+          onClick={() => openCashFlowTrend("savings")}
+          footerAction={<MiniSparkline values={cashFlowStats.cumulative.map((point) => point.savings)} tone="#4f8cff" />}
+        />
+
+        <StatCard
+          title="Available balance"
+          value={currentBalance}
+          formatValue={(value) => formatCurrency(value, user.currency)}
+          subtitle={`Current balance from trades, expenses and investments · view trend`}
+          positive={currentBalance >= 0}
+          icon={<Wallet size={19} />}
+          colorVariant="purple"
+          onClick={() => openCashFlowTrend("balance")}
+          footerAction={<MiniSparkline values={(wealthData as Array<[number, number]>).slice(-40).map((point) => point[1])} tone="#a78bfa" />}
+        />
+      </div>
+      )}
 
       <div className="charts-two-column dashboard-chart-grid">
         <ChartPanel
@@ -2327,6 +2743,24 @@ const Dashboard = ({ user, onAdd }: Props) => {
               <div className="average-trade-dialog-chart" style={{ height: averageTradeChart.chartHeight + 12 }}><HighchartsStockChart highcharts={Highcharts} options={averageTradeChart.options} allowChartUpdate={false} /></div>
             ) : (
               <div className="average-trade-dialog-empty">No matching trades in this period.</div>
+            )}
+          </section>
+        </div>
+      )}
+      {cashFlowChart && (
+        <div className="average-trade-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCashFlowChart(null); }}>
+          <section className="average-trade-dialog" role="dialog" aria-modal="true" aria-labelledby="cash-flow-trend-title">
+            <header>
+              <div><span className="eyebrow">{cashFlowChart.eyebrow ?? "CASH FLOW TREND"}</span><h2 id="cash-flow-trend-title">{cashFlowChart.title}</h2><p>{cashFlowChart.subtitle}</p></div>
+              <button type="button" aria-label="Close trend chart" onClick={() => setCashFlowChart(null)}><X size={19} /></button>
+            </header>
+            <div className="average-trade-dialog-summary">
+              {cashFlowChart.summary.map((item) => <article key={item.label}><span>{item.label}</span><strong className={item.tone}>{item.value}</strong></article>)}
+            </div>
+            {!cashFlowChart.empty && cashFlowTrendOptions ? (
+              <div className="average-trade-dialog-chart" style={{ height: 392 }}><HighchartsStockChart highcharts={Highcharts} options={cashFlowTrendOptions} allowChartUpdate={false} /></div>
+            ) : (
+              <div className="average-trade-dialog-empty">No records to chart yet. Add income and expenses to see this trend.</div>
             )}
           </section>
         </div>

@@ -70,6 +70,24 @@ export interface IncomeEntry {
   note: string;
 }
 
+export type LendingStatus = "pending" | "returned";
+
+export interface Lending {
+  id: string;
+  /** Person who received the money. */
+  person: string;
+  amount: number;
+  /** Date the money was given. */
+  date: string;
+  /** Optional date the money is expected back. */
+  dueDate?: string;
+  note: string;
+  /** pending = not received back yet; returned = money is back. */
+  status: LendingStatus;
+  /** Date the money was marked as returned. */
+  returnedDate?: string;
+}
+
 export interface Transaction {
   id: string;
   date: string;
@@ -155,9 +173,13 @@ export interface UserAccount {
   expenses?: Expense[];
   /** Income recorded separately from trading activity. */
   incomes?: IncomeEntry[];
+  /** Money lent to people, tracked outside the main balance. */
+  lendings?: Lending[];
   /** When true, investment total is added to balance across the entire app */
   investmentIncluded?: boolean;
-  /** Enables the dedicated expense tracker and includes its total in balance. */
+  /** Enables the dedicated income tracker. Absent means ON. */
+  incomeTrackingEnabled?: boolean;
+  /** Enables the dedicated expense tracker and includes its total in balance. Absent means ON. */
   expenseTrackingEnabled?: boolean;
   /** Whether the default cost amount is locked */
   costLocked?: boolean;

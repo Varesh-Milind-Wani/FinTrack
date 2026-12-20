@@ -18,6 +18,7 @@ const AIAnalysis = lazy(() => import("./pages/AIAnalysis"));
 const InvestmentPage = lazy(() => import("./pages/Investment"));
 const Expenses = lazy(() => import("./pages/Expenses"));
 const Income = lazy(() => import("./pages/Income"));
+const Lend = lazy(() => import("./pages/Lend"));
 const Reports = lazy(() => import("./pages/Reports"));
 const WeeklyAnalysis = lazy(() => import("./pages/WeeklyAnalysis"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -61,6 +62,7 @@ type AppPage =
   | "notifications"
   | "withdrawals"
   | "income"
+  | "lend"
   | "settings"
   | "chat"
   | "ai-analysis"
@@ -151,6 +153,7 @@ const PAGE_TITLES: Record<AppPage, string> = {
   notifications: "Notifications",
   withdrawals: "Withdrawals",
   income: "Income",
+  lend: "Lend",
   settings: "Settings",
   chat: "Chat Assistant",
   "ai-analysis": "AI Analysis",
@@ -173,6 +176,7 @@ const APP_PAGES: AppPage[] = [
   "notifications",
   "withdrawals",
   "income",
+  "lend",
   "settings",
   "chat",
   "ai-analysis",
@@ -703,10 +707,12 @@ const App = () => {
               )}
             </button>
 
-            <button type="button" className="primary-button ft-topbar-add" onClick={openNewTransaction}>
-              <Plus size={16} />
-              <span>New transaction</span>
-            </button>
+            {isFeatureEnabled(flags, "transactions") && (
+              <button type="button" className="primary-button ft-topbar-add" onClick={openNewTransaction}>
+                <Plus size={16} />
+                <span>New transaction</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -726,6 +732,7 @@ const App = () => {
         {activePage === "dashboard" ? (
           <Dashboard
             user={user}
+            transactionsEnabled={isFeatureEnabled(flags, "transactions")}
             onAdd={() =>
               setModalOpen(true)
             }
@@ -842,6 +849,8 @@ const App = () => {
           <Expenses user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
         ) : activePage === "income" ? (
           <Income user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
+        ) : activePage === "lend" ? (
+          <Lend user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
         ) : activePage === "scenario-lab" ? (
           isPageEnabled("scenario-lab") ? (
             <ScenarioLab user={user} />
@@ -911,14 +920,16 @@ const App = () => {
           <span>Trades</span>
         </button>
 
-        <button
-          type="button"
-          className="ft-tab ft-tab-add"
-          onClick={openNewTransaction}
-          aria-label="Add transaction"
-        >
-          <span className="ft-tab-add-circle"><Plus size={24} /></span>
-        </button>
+        {isFeatureEnabled(flags, "transactions") && (
+          <button
+            type="button"
+            className="ft-tab ft-tab-add"
+            onClick={openNewTransaction}
+            aria-label="Add transaction"
+          >
+            <span className="ft-tab-add-circle"><Plus size={24} /></span>
+          </button>
+        )}
 
         <button
           type="button"

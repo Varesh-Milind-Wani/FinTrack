@@ -8,6 +8,7 @@ import {
   CircleDollarSign,
   CreditCard,
   FileBarChart,
+  HandCoins,
   LayoutDashboard,
   LogOut,
   MessageCircle,
@@ -36,6 +37,7 @@ type PageKey =
   | "notifications"
   | "withdrawals"
   | "income"
+  | "lend"
   | "settings"
   | "chat"
   | "ai-analysis"
@@ -122,6 +124,7 @@ const Sidebar = ({
       items: [
         { page: "income", label: "Income", icon: CircleDollarSign, visible: true },
         { page: "expenses", label: "Expenses", icon: ReceiptText, visible: true },
+        { page: "lend", label: "Lend", icon: HandCoins, visible: true },
         { page: "reports", label: "Reports", icon: FileBarChart, visible: feat("reports") },
         { page: "weekly-analysis", label: "Weekly Analysis", icon: Activity, visible: feat("weeklyAnalysis") },
       ],
