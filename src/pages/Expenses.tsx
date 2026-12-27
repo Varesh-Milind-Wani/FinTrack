@@ -104,13 +104,22 @@ const Expenses = ({ user, onSave }: Props) => {
     const timer = window.setTimeout(() => setCurrentMonthKey(monthKeyFor(new Date())), Math.max(1000, nextMonth.getTime() - now.getTime()));
     return () => window.clearTimeout(timer);
   }, [currentMonthKey]);
-  const { total, thisMonth } = useMemo(() => {
+  const previousMonthKey = useMemo(() => {
+    const [year, month] = currentMonthKey.split("-").map(Number);
+    const previous = new Date(year, month - 2, 1);
+    return monthKeyFor(previous);
+  }, [currentMonthKey]);
+  const { total, thisMonth, lastMonth } = useMemo(() => {
     return expenses.reduce((totals, expense) => {
+      if (!Number.isFinite(expense.amount)) return totals;
       totals.total += expense.amount;
-      if (expense.date.slice(0, 7) === currentMonthKey) totals.thisMonth += expense.amount;
+      const monthKey = expense.date.slice(0, 7);
+      if (monthKey === currentMonthKey) totals.thisMonth += expense.amount;
+      if (monthKey === previousMonthKey) totals.lastMonth += expense.amount;
       return totals;
-    }, { total: 0, thisMonth: 0 });
-  }, [expenses, currentMonthKey]);
+    }, { total: 0, thisMonth: 0, lastMonth: 0 });
+  }, [currentMonthKey, expenses, previousMonthKey]);
+  const monthChange = lastMonth > 0 ? (thisMonth - lastMonth) / lastMonth * 100 : null;
   const fmt = (value: number) => formatCurrency(value, user.currency);
   const currentMonthIncome = (user.incomes ?? []).reduce((sum, income) => income.date.slice(0, 7) === currentMonthKey ? sum + income.amount : sum, 0);
   const cashLeft = currentMonthIncome - thisMonth;

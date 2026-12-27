@@ -9,6 +9,7 @@ import {
   CircleDollarSign,
   CreditCard,
   FileBarChart,
+  HandCoins,
   LayoutDashboard,
   LogOut,
   MessageCircle,

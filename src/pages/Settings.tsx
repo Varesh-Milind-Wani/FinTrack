@@ -100,6 +100,12 @@ const Settings = ({ user, onSave }: Props) => {
   const [investmentIncluded, setInvestmentIncluded] = useState(
     user.investmentIncluded ?? false
   );
+  const [incomeTrackingEnabled, setIncomeTrackingEnabled] = useState(
+    user.incomeTrackingEnabled !== false
+  );
+  const [expenseTrackingEnabled, setExpenseTrackingEnabled] = useState(
+    user.expenseTrackingEnabled !== false
+  );
   const [status, setStatus] = useState<StatusMessage>(null);
   const [schedules, setSchedules] = useState<DefaultCostSchedule[]>(
     user.defaultCostSchedules ?? []
@@ -130,6 +136,8 @@ const Settings = ({ user, onSave }: Props) => {
     setDisplayCurrency(getSafeDisplayCurrency(user));
     setDailyLossLimit(String(user.dailyLossLimit ?? 0));
     setInvestmentIncluded(user.investmentIncluded ?? false);
+    setIncomeTrackingEnabled(user.incomeTrackingEnabled !== false);
+    setExpenseTrackingEnabled(user.expenseTrackingEnabled !== false);
     setSchedules(user.defaultCostSchedules ?? []);
     setFeatureFlags({ ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) });
     setShowUnlockPrompt(false);
@@ -199,6 +207,8 @@ const Settings = ({ user, onSave }: Props) => {
       displayCurrency,
       dailyLossLimit: nextDailyLossLimit,
       investmentIncluded,
+      incomeTrackingEnabled,
+      expenseTrackingEnabled,
       defaultCostAmount: user.defaultCostAmount ?? 0,
       defaultCostSchedules: schedules,
       transactions: user.transactions,
@@ -837,6 +847,52 @@ const Settings = ({ user, onSave }: Props) => {
                     aria-checked={investmentIncluded}
                     role="switch"
                     aria-label="Include investments in balance"
+                  >
+                    <span className="fm-toggle-thumb" />
+                  </button>
+                </div>
+
+                <div className="settings-toggle-row">
+                  <div className="settings-toggle-info">
+                    <ArrowUpDown size={15} />
+                    <div>
+                      <strong>Income tracking</strong>
+                      <span>Turn OFF to hide the income summary cards on the dashboard</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIncomeTrackingEnabled((value) => !value);
+                      setStatus(null);
+                    }}
+                    className={`fm-toggle-switch ${incomeTrackingEnabled ? "on" : "off"}`}
+                    aria-checked={incomeTrackingEnabled}
+                    role="switch"
+                    aria-label="Income tracking"
+                  >
+                    <span className="fm-toggle-thumb" />
+                  </button>
+                </div>
+
+                <div className="settings-toggle-row">
+                  <div className="settings-toggle-info">
+                    <ArrowUpDown size={15} />
+                    <div>
+                      <strong>Expense tracking</strong>
+                      <span>Turn OFF to exclude expenses from the balance and hide the expense summary cards</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpenseTrackingEnabled((value) => !value);
+                      setStatus(null);
+                    }}
+                    className={`fm-toggle-switch ${expenseTrackingEnabled ? "on" : "off"}`}
+                    aria-checked={expenseTrackingEnabled}
+                    role="switch"
+                    aria-label="Expense tracking"
                   >
                     <span className="fm-toggle-thumb" />
                   </button>

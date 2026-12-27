@@ -63,6 +63,7 @@ type AppPage =
   | "notifications"
   | "withdrawals"
   | "income"
+  | "lend"
   | "settings"
   | "chat"
   | "ai-analysis"
@@ -160,6 +161,7 @@ const PAGE_TITLES: Record<AppPage, string> = {
   notifications: "Notifications",
   withdrawals: "Withdrawals",
   income: "Income",
+  lend: "Lend",
   settings: "Settings",
   chat: "Chat Assistant",
   "ai-analysis": "AI Analysis",
@@ -183,6 +185,7 @@ const APP_PAGES: AppPage[] = [
   "notifications",
   "withdrawals",
   "income",
+  "lend",
   "settings",
   "chat",
   "ai-analysis",
@@ -752,6 +755,7 @@ const App = () => {
         {activePage === "dashboard" ? (
           <Dashboard
             user={user}
+            transactionsEnabled={isFeatureEnabled(flags, "transactions")}
             onAdd={() =>
               setModalOpen(true)
             }
