@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+﻿import { useEffect, useMemo } from "react";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import { X } from "lucide-react";
@@ -47,7 +47,7 @@ const PersonalFinanceAnalytics = ({ mode, records, currency, onClose }: Props) =
   const isExpense = mode === "expenses";
   const accent = isExpense ? CHART_COLORS.red : CHART_COLORS.green;
   const money = (value: number) => formatCurrency(value, currency);
-  const chartHeight = Math.min(300, Math.max(210, Math.round(window.innerHeight * 0.28)));
+  const chartHeight = Math.min(300, Math.max(210, Math.round(window.innerHeight * (window.innerWidth <= 600 ? 0.24 : 0.28))));
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -118,7 +118,6 @@ const PersonalFinanceAnalytics = ({ mode, records, currency, onClose }: Props) =
     title: { text: undefined },
     xAxis: { categories: data.months.map(monthShort), crosshair: false },
     yAxis: { title: { text: undefined }, labels: { formatter() { return compactNumber(Number(this.value)); } } },
-    legend: { enabled: false },
     tooltip: {
       headerFormat: '<span style="color:#8a9099;font-size:10px;font-weight:600">{point.key}</span><br/>',
       pointFormat: `${currencyNote}<br/><span style="color:{point.color}">●</span> {series.name}: <b>{point.y:,.0f}</b>`,
@@ -131,7 +130,11 @@ const PersonalFinanceAnalytics = ({ mode, records, currency, onClose }: Props) =
         dataLabels: { enabled: false },
       },
     },
-    series: [{ type: "column", name: isExpense ? "Spent" : "Received", data: data.monthTotals }],
+    legend: { enabled: true, itemStyle: { color: "#b8c2d1", fontSize: "10px" } },
+    series: [
+      { type: "column", name: isExpense ? "Spent" : "Received", data: data.monthTotals, color: accent },
+      { type: "spline", name: isExpense ? "Spending trend" : "Income trend", data: data.monthTotals, color: "#7da8ff", lineWidth: 2, marker: { enabled: true, radius: 2 } },
+    ],
   }), [chartHeight, data.monthTotals, isExpense, accent, currencyNote]);
 
   const categoryOptions: Highcharts.Options = useMemo(() => ({

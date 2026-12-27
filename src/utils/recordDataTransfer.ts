@@ -1,8 +1,8 @@
-import type { WorkSheet } from "xlsx";
-import type { Expense, IncomeEntry, Transaction, Withdrawal } from "../types/finance";
+﻿import type { WorkSheet } from "xlsx";
+import type { Expense, IncomeEntry, LendRecord, Transaction, Withdrawal } from "../types/finance";
 
-export type TransferRecordType = "transactions" | "withdrawals" | "incomes" | "expenses";
-export type TransferRecord = Transaction | Withdrawal | IncomeEntry | Expense;
+export type TransferRecordType = "transactions" | "withdrawals" | "incomes" | "expenses" | "lends";
+export type TransferRecord = Transaction | Withdrawal | IncomeEntry | Expense | LendRecord;
 
 const TRANSFER_APP = "FinTrack";
 const TRANSFER_VERSION = 1;
@@ -24,6 +24,11 @@ const validators: Record<TransferRecordType, (value: unknown) => boolean> = {
   incomes: (value) => hasBase(value) && isString(value.source) && isString(value.category) && isString(value.note),
   expenses: (value) => hasBase(value) && isString(value.name) && isString(value.category) && isString(value.note)
     && (value.categories === undefined || (Array.isArray(value.categories) && value.categories.every(isString))),
+  lends: (value) => hasBase(value) && isString(value.borrower) && isString(value.note)
+    && (value.direction === undefined || value.direction === "lent" || value.direction === "receivable")
+    && (value.status === "pending" || value.status === "returned")
+    && (value.dueDate === undefined || isDate(value.dueDate))
+    && (value.returnedDate === undefined || isDate(value.returnedDate)),
 };
 
 const fileStem = (type: TransferRecordType) => type === "incomes" ? "income" : type === "expenses" ? "expenses" : type;
@@ -34,6 +39,7 @@ const READABLE_SHEETS: Record<TransferRecordType, string> = {
   withdrawals: "Withdrawals",
   incomes: "Income",
   expenses: "Expenses",
+  lends: "Lend",
 };
 
 /** Preferred column order for the readable Excel sheet. Extra fields are added after these. */
@@ -42,6 +48,7 @@ const COLUMN_ORDER: Record<TransferRecordType, string[]> = {
   withdrawals: ["id", "date", "amount", "method", "status", "note", "sourceInvestmentId"],
   incomes: ["id", "date", "source", "category", "amount", "note"],
   expenses: ["id", "date", "name", "category", "categories", "amount", "note", "location", "latitude", "longitude"],
+  lends: ["id", "date", "direction", "borrower", "amount", "status", "dueDate", "returnedDate", "note"],
 };
 
 const COLUMN_LABELS: Record<string, string> = {
@@ -60,6 +67,10 @@ const COLUMN_LABELS: Record<string, string> = {
   location: "Location",
   latitude: "Latitude",
   longitude: "Longitude",
+  borrower: "Person",
+  direction: "Money type",
+  dueDate: "Due date",
+  returnedDate: "Completed date",
   method: "Method",
   status: "Status",
   createdAt: "Created at",

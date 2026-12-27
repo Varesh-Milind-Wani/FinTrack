@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    FINTRACK — WHITE MODE
    Loaded last. Applied when <html data-theme="light">.
    Remaps the black institutional tokens to a clean white workspace and
@@ -88,14 +88,6 @@ html[data-theme="light"] .main-area {
 html[data-theme="light"] ::selection {
   background: rgba(17, 22, 29, 0.16);
   color: #10151c;
-}
-
-html[data-theme="light"] * {
-  scrollbar-color: #cfd5de transparent;
-}
-
-html[data-theme="light"] *::-webkit-scrollbar-thumb {
-  background: #cfd5de;
 }
 
 html[data-theme="light"] :focus-visible {
@@ -701,6 +693,34 @@ html[data-theme="light"] .chat-capability-strip small {
   color: #6c7686 !important;
 }
 
+html[data-theme="light"] .money-chat-quickbar button {
+  color: #475467 !important;
+  background: #f4f7fb !important;
+  border-color: #dfe5ed !important;
+}
+
+html[data-theme="light"] .money-chat-quickbar button:hover:not(:disabled) {
+  color: #175cd3 !important;
+  background: #eef4ff !important;
+  border-color: #b2ccff !important;
+}
+
+html[data-theme="light"] .money-chat-summary-card {
+  background: linear-gradient(135deg, #ffffff, #f8fafc) !important;
+  border-color: #e4e7ec !important;
+  box-shadow: 0 8px 22px rgba(16, 24, 40, .05) !important;
+}
+
+html[data-theme="light"] .money-chat-summary-label { color: #667085 !important; }
+html[data-theme="light"] .money-chat-summary-card strong { color: #101828 !important; }
+html[data-theme="light"] .money-chat-summary-card small { color: #7b8492 !important; }
+html[data-theme="light"] .money-chat-heading-icon {
+  color: #175cd3 !important;
+  border-color: #c7d7fe !important;
+  background: #eff4ff !important;
+}
+html[data-theme="light"] .money-chat-page .chat-input-wrapper { background: #f8fafc !important; }
+
 html[data-theme="light"] .chat-message.assistant .chat-bubble {
   background: #f7f8fa !important;
   border-color: #e4e7ec !important;
@@ -1069,6 +1089,25 @@ html[data-theme="light"] .highcharts-tick {
   stroke: #d3d8e0 !important;
 }
 
+html[data-theme="light"] .finance-analytics-dialog { border-color:#dce2eb; background:#fff; color:#17212e; }
+html[data-theme="light"] .finance-analytics-header { border-color:#e5e9ef; }
+html[data-theme="light"] .finance-analytics-header p,
+html[data-theme="light"] .finance-analytics-tools > div span,
+html[data-theme="light"] .finance-analytics-tools label { color:#66758a; }
+html[data-theme="light"] .finance-analytics-header button,
+html[data-theme="light"] .finance-analytics-tools select { border-color:#dce2eb; background:#f6f8fb; color:#263447; }
+html[data-theme="light"] .finance-analytics-kpis article,
+html[data-theme="light"] .finance-analytics-lower section { border-color:#e1e6ed; background:#f8fafc; }
+html[data-theme="light"] .finance-analytics-kpis article span,
+html[data-theme="light"] .finance-analytics-kpis article small,
+html[data-theme="light"] .finance-analytics-category { color:#66758a; }
+html[data-theme="light"] .finance-analytics-kpis article strong,
+html[data-theme="light"] .finance-analytics-category strong,
+html[data-theme="light"] .finance-analytics-empty strong { color:#17212e; }
+html[data-theme="light"] .finance-analytics-empty { color:#69788d; }
+html[data-theme="light"] .finance-analytics-category { border-color:#e5e9ef; }
+html[data-theme="light"] .finance-forecast-note { color:#715b2e; }
+
 @media (max-width: 600px) {
   .profile-theme-row {
     align-items: stretch;
@@ -1084,3 +1123,149 @@ html[data-theme="light"] .highcharts-tick {
     width: 100%;
   }
 }
+
+html[data-theme="light"] .sidebar .brand-logo {
+  background:linear-gradient(145deg, #eef5ff, #dbeafe) !important;
+  color:#1d4ed8 !important;
+  border:1px solid #bfdbfe !important;
+  box-shadow:0 2px 6px rgba(29,78,216,.10) !important;
+}
+html[data-theme="light"] .sidebar .brand-logo svg {
+  color:#1d4ed8 !important;
+  stroke:#1d4ed8 !important;
+}
+
+html[data-theme="light"] .money-chat-page { gap:8px !important; }
+html[data-theme="light"] .money-chat-page .chat-assistant-heading { margin-bottom:0 !important; }
+
+@media (max-width:860px) {
+  html[data-theme="light"] .ft-tab-add-circle {
+    background:#171717 !important;
+    color:#ffffff !important;
+    border:1px solid #171717 !important;
+    border-radius:10px !important;
+    box-shadow:none !important;
+  }
+  html[data-theme="light"] .ft-tab-add-circle svg { color:#ffffff !important; stroke:#ffffff !important; }
+}
+
+@media (min-width:641px) {
+  html[data-theme="light"] .money-chat-page .chat-premium-container {
+    height:min(760px, calc(100dvh - 240px)) !important;
+  }
+}
+
+@media (min-width:641px) {
+  html[data-theme="light"] .money-chat-page .chat-premium-container {
+    flex:0 1 auto !important;
+    height:min(760px, calc(100dvh - 260px)) !important;
+  }
+}
+
+@media (max-width:860px) {
+  html[data-theme="light"] .ft-topbar-right .ft-icon-button {
+    background:#ffffff !important;
+    border-color:#d7dce4 !important;
+    color:#243244 !important;
+    box-shadow:0 1px 4px rgba(16,21,28,.08);
+  }
+  html[data-theme="light"] .ft-topbar-right .ft-icon-button svg { color:#243244 !important; stroke:#243244 !important; }
+}
+
+/* Consistent type, surfaces and form controls across the light workspace. */
+html[data-theme="light"] .main-area { color:#17212e !important; font-size:14px !important; line-height:1.5; }
+html[data-theme="light"] .page-content h1,
+html[data-theme="light"] .settings-header-info h1 { font-size:clamp(23px,2vw,29px) !important; line-height:1.2 !important; letter-spacing:-.025em; }
+html[data-theme="light"] .page-content h2,
+html[data-theme="light"] .settings-card-header h3,
+html[data-theme="light"] .chart-panel-header h3 { font-size:16px !important; line-height:1.35 !important; }
+html[data-theme="light"] .page-content h3 { font-size:14px !important; line-height:1.4 !important; }
+html[data-theme="light"] .page-content p,
+html[data-theme="light"] .page-heading p,
+html[data-theme="light"] .dashboard-header p,
+html[data-theme="light"] .settings-header-info p { font-size:13px !important; line-height:1.55 !important; }
+html[data-theme="light"] .page-content .eyebrow,
+html[data-theme="light"] .enterprise-table thead th,
+html[data-theme="light"] .settings-tab-btn { font-size:10px !important; line-height:1.35 !important; letter-spacing:.07em; }
+html[data-theme="light"] .page-content button,
+html[data-theme="light"] .modal-overlay button { font-family:inherit; font-size:12px; }
+html[data-theme="light"] .page-content :is(input,select,textarea),
+html[data-theme="light"] .modal-overlay :is(input,select,textarea) { font-family:inherit; font-size:14px !important; line-height:1.4 !important; }
+html[data-theme="light"] .enterprise-table th,
+html[data-theme="light"] .enterprise-table td { font-size:12px !important; line-height:1.45 !important; }
+html[data-theme="light"] .stat-card-root .stat-card-value,
+html[data-theme="light"] .stat-card .stat-value,
+html[data-theme="light"] .settings-overview-stat strong { font-size:25px !important; line-height:1.2 !important; font-variant-numeric:tabular-nums; }
+html[data-theme="light"] .stat-card-root .stat-card-description,
+html[data-theme="light"] .stat-card .stat-trend,
+html[data-theme="light"] .page-content small,
+html[data-theme="light"] .page-content .helper-text { font-size:11px !important; line-height:1.45 !important; }
+
+html[data-theme="light"] .page-content :is(.chart-panel,.premium-card,.stat-card,.stat-card-root,.settings-card,.personal-cashflow-card,.lend-panel,.enterprise-table-container,.finance-analytics-card) {
+  border-color:#e1e6ed !important;
+  box-shadow:0 1px 3px rgba(16,24,40,.045) !important;
+}
+html[data-theme="light"] .page-content :is(.chart-panel,.premium-card,.settings-card,.personal-cashflow-card,.lend-panel,.enterprise-table-container) { background:#fff !important; }
+html[data-theme="light"] .page-content :is(.stat-card,.stat-card-root) { background:linear-gradient(180deg,#fff,#fbfcfe) !important; }
+html[data-theme="light"] .page-content :is(.stat-card,.stat-card-root):hover { box-shadow:0 5px 16px rgba(16,24,40,.07) !important; }
+
+html[data-theme="light"] .modal-overlay { padding:clamp(12px,3vw,28px) !important; background:rgba(20,27,38,.42) !important; backdrop-filter:blur(5px); }
+html[data-theme="light"] .transaction-modal,
+html[data-theme="light"] .modal-card {
+  box-sizing:border-box;
+  border:1px solid #dce2ea !important;
+  border-radius:18px !important;
+  background:#fff !important;
+  color:#17212e !important;
+  box-shadow:0 24px 70px rgba(16,24,40,.2) !important;
+}
+html[data-theme="light"] .transaction-modal .modal-header { min-height:64px; padding:16px 22px !important; border-bottom:1px solid #e7ebf0 !important; background:#fff !important; }
+html[data-theme="light"] .transaction-modal .modal-header h2 { font-size:20px !important; line-height:1.25 !important; }
+html[data-theme="light"] .transaction-modal .modal-body { padding:20px 22px !important; }
+html[data-theme="light"] .transaction-modal .form-grid { gap:16px !important; }
+html[data-theme="light"] .transaction-modal label,
+html[data-theme="light"] .transaction-modal .form-grid>label { color:#4b5563 !important; font-size:12px !important; font-weight:600; line-height:1.4 !important; }
+html[data-theme="light"] .transaction-modal :is(input,select,textarea) {
+  min-height:44px;
+  padding:10px 12px !important;
+  border:1px solid #d7dee8 !important;
+  border-radius:10px !important;
+  background:#fff !important;
+  color:#17212e !important;
+  box-shadow:0 1px 2px rgba(16,24,40,.025) !important;
+}
+html[data-theme="light"] .transaction-modal textarea { min-height:88px; }
+html[data-theme="light"] .transaction-modal :is(input,select,textarea):focus { border-color:#5b8def !important; box-shadow:0 0 0 3px rgba(59,130,246,.14) !important; }
+html[data-theme="light"] .transaction-modal .modal-footer { gap:10px; padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px)) !important; border-top:1px solid #e7ebf0 !important; background:#fff !important; }
+html[data-theme="light"] .transaction-modal .modal-footer button { min-height:42px; border-radius:10px; }
+html[data-theme="light"] .transaction-modal .primary-button:disabled { background:#a8b0bb !important; border-color:#a8b0bb !important; color:#fff !important; opacity:1 !important; }
+html[data-theme="light"] .close-button { width:38px; height:38px; border-radius:10px !important; background:#f5f7fa !important; color:#465365 !important; }
+html[data-theme="light"] .close-button:hover { background:#e9eef5 !important; }
+
+html[data-theme="light"] .enterprise-table-container { overflow:auto; }
+html[data-theme="light"] .enterprise-table tbody tr:hover { background:#f7f9fc !important; }
+html[data-theme="light"] .enterprise-table tbody td { color:#263244; }
+html[data-theme="light"] .enterprise-table .action-button,
+html[data-theme="light"] .enterprise-table .table-btn-icon { background:#fff !important; border-color:#dce2ea !important; color:#526073 !important; }
+html[data-theme="light"] .enterprise-table .action-button:hover,
+html[data-theme="light"] .enterprise-table .table-btn-icon:hover { background:#f2f6fb !important; color:#1d4ed8 !important; }
+
+@media (max-width:760px) {
+  html[data-theme="light"] .page-content h1,
+  html[data-theme="light"] .settings-header-info h1 { font-size:23px !important; }
+  html[data-theme="light"] .stat-card-root .stat-card-value,
+  html[data-theme="light"] .stat-card .stat-value,
+  html[data-theme="light"] .settings-overview-stat strong { font-size:21px !important; }
+  html[data-theme="light"] .transaction-modal .modal-header { padding:14px 16px !important; }
+  html[data-theme="light"] .transaction-modal .modal-body { padding:16px !important; }
+  html[data-theme="light"] .transaction-modal .modal-footer { padding-inline:16px !important; }
+}
+
+html[data-theme="light"] .page-transition-overlay { background:rgba(20,27,38,.26) !important; }
+html[data-theme="light"] .page-transition-card {
+  border-color:#dce2ea !important;
+  background:#fff !important;
+  color:#17212e !important;
+  box-shadow:0 16px 42px rgba(16,24,40,.18) !important;
+}
+html[data-theme="light"] .page-transition-card svg { color:#2563eb !important; }

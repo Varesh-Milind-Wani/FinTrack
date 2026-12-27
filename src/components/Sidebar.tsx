@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   Banknote,
   BarChart3,
@@ -9,7 +9,6 @@ import {
   CircleDollarSign,
   CreditCard,
   FileBarChart,
-  HandCoins,
   LayoutDashboard,
   LogOut,
   MessageCircle,
@@ -41,6 +40,7 @@ type PageKey =
   | "lend"
   | "settings"
   | "chat"
+  | "money-chat"
   | "ai-analysis"
   | "investment"
   | "expenses"
@@ -93,31 +93,32 @@ const Sidebar = ({
   onCloseMobile,
 }: SidebarProps) => {
   const feat = (key: keyof FeatureFlags) => isFeatureEnabled(featureFlags, key);
+  const transactionsEnabled = feat("transactions");
 
   const groups: NavGroup[] = [
     {
       label: "Overview",
       items: [
         { page: "dashboard", label: "Dashboard", icon: LayoutDashboard, visible: true },
-        { page: "analytics", label: "Analytics", icon: BarChart3, visible: feat("analytics") },
+        { page: "analytics", label: "Analytics", icon: BarChart3, visible: transactionsEnabled && feat("analytics") },
       ],
     },
     {
       label: "Trading",
       items: [
         { page: "transactions", label: "Transactions", icon: CreditCard, visible: feat("transactions") },
-        { page: "trade-signal", label: "Trade Signal", icon: Activity, visible: feat("tradeSignal") },
-        { page: "profitloss", label: "P&L", icon: TrendingUp, visible: feat("profitLoss") },
-        { page: "withdrawals", label: "Withdrawals", icon: TrendingDown, visible: feat("withdrawals") },
-        { page: "scenario-lab", label: "Scenario Lab", icon: ChartCandlestick, visible: feat("scenarioLab"), beta: true },
+        { page: "trade-signal", label: "Trade Signal", icon: Activity, visible: transactionsEnabled && feat("tradeSignal") },
+        { page: "profitloss", label: "P&L", icon: TrendingUp, visible: transactionsEnabled && feat("profitLoss") },
+        { page: "withdrawals", label: "Withdrawals", icon: TrendingDown, visible: transactionsEnabled && feat("withdrawals") },
+        { page: "scenario-lab", label: "Scenario Lab", icon: ChartCandlestick, visible: transactionsEnabled && feat("scenarioLab"), beta: true },
       ],
     },
     {
       label: "Portfolio",
       items: [
-        { page: "investment", label: "Investment", icon: PiggyBank, visible: feat("investment") },
-        { page: "diversification-analysis", label: "Diversification", icon: PieChart, visible: feat("diversificationAnalysis") },
-        { page: "rebalance-planner", label: "Rebalancing Planner", icon: SlidersHorizontal, visible: feat("rebalancePlanner") },
+        { page: "investment", label: "Investment", icon: PiggyBank, visible: transactionsEnabled && feat("investment") },
+        { page: "diversification-analysis", label: "Diversification", icon: PieChart, visible: transactionsEnabled && feat("diversificationAnalysis") },
+        { page: "rebalance-planner", label: "Rebalancing Planner", icon: SlidersHorizontal, visible: transactionsEnabled && feat("rebalancePlanner") },
       ],
     },
     {
@@ -125,22 +126,23 @@ const Sidebar = ({
       items: [
         { page: "income", label: "Income", icon: CircleDollarSign, visible: feat("income") },
         { page: "expenses", label: "Expenses", icon: ReceiptText, visible: feat("expenses") },
-        { page: "lend", label: "Lend", icon: Banknote, visible: true },
-        { page: "reports", label: "Reports", icon: FileBarChart, visible: feat("reports") },
-        { page: "weekly-analysis", label: "Weekly Analysis", icon: Activity, visible: feat("weeklyAnalysis") },
+        { page: "lend", label: "Lend", icon: Banknote, visible: feat("lend") },
+        { page: "reports", label: "Reports", icon: FileBarChart, visible: transactionsEnabled && feat("reports") },
+        { page: "weekly-analysis", label: "Weekly Analysis", icon: Activity, visible: transactionsEnabled && feat("weeklyAnalysis") },
       ],
     },
     {
       label: "Assistant",
       items: [
-        { page: "chat", label: "Chat Assistant", icon: MessageCircle, visible: feat("chat"), beta: true },
-        { page: "ai-analysis", label: "AI Analysis", icon: Sparkles, visible: feat("aiAnalysis"), beta: true },
+        { page: "chat", label: "Chat Assistant", icon: MessageCircle, visible: transactionsEnabled && feat("chat"), beta: true },
+        { page: "money-chat", label: "Money Chat", icon: CircleDollarSign, visible: feat("moneyChat") },
+        { page: "ai-analysis", label: "AI Analysis", icon: Sparkles, visible: transactionsEnabled && feat("aiAnalysis"), beta: true },
       ],
     },
     {
       label: "Workspace",
       items: [
-        { page: "notifications", label: "Notifications", icon: BellRing, visible: feat("notifications"), action: "notifications" },
+        { page: "notifications", label: "Notifications", icon: BellRing, visible: transactionsEnabled && feat("notifications"), action: "notifications" },
         { page: "settings", label: "Settings", icon: Settings, visible: true },
       ],
     },

@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+﻿import { useCallback, useMemo, useState } from "react";
 import { ArrowDownLeft, BarChart3, ChevronRight, CircleDollarSign, Plus, X } from "lucide-react";
 import type { IncomeEntry, UserAccount } from "../types/finance";
-import { formatCurrency } from "../utils/money";
+import { formatCurrency, roundMoney, sumMoney } from "../utils/money";
 import { useAppDialog } from "../components/AppDialog";
 import PersonalCashFlowTable from "../components/PersonalCashFlowTable";
 import PersonalFinanceAnalytics from "../components/PersonalFinanceAnalytics";
@@ -35,6 +35,7 @@ const Income = ({ user, onSave }: Props) => {
   };
   const [modalOpen, setModalOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const closeAnalytics = useCallback(() => setAnalyticsOpen(false), []);
   const [editing, setEditing] = useState<IncomeEntry | null>(null);
   const [form, setForm] = useState<IncomeForm>(blankForm);
   const fmt = (value: number) => formatCurrency(value, user.currency);
@@ -50,26 +51,11 @@ const Income = ({ user, onSave }: Props) => {
 
   const { total, thisMonth } = useMemo(() => {
     const now = new Date();
-    const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastKey = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, "0")}`;
-    const months = new Set<string>();
-    const totals = incomes.reduce((sum, income) => {
-      const monthKey = income.date.slice(0, 7);
-      if (!/^\d{4}-\d{2}$/.test(monthKey) || !Number.isFinite(income.amount)) return sum;
-      sum.total += income.amount;
-      months.add(monthKey);
-      if (monthKey === currentKey) sum.thisMonth += income.amount;
-      if (monthKey === lastKey) sum.lastMonth += income.amount;
-      return sum;
-    }, { total: 0, thisMonth: 0, lastMonth: 0 });
     return {
-      ...totals,
-      averageMonth: months.size ? totals.total / months.size : 0,
-      monthsTracked: months.size,
+      total: sumMoney(incomes.map((income) => income.amount)),
+      thisMonth: sumMoney(incomes.filter((income) => income.date.slice(0, 7) === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`).map((income) => income.amount)),
     };
   }, [incomes]);
-  const monthChange = lastMonth > 0 ? (thisMonth - lastMonth) / lastMonth * 100 : null;
 
   const openAdd = () => {
     setEditing(null);
@@ -84,7 +70,7 @@ const Income = ({ user, onSave }: Props) => {
   };
 
   const save = () => {
-    const amount = Number(form.amount);
+    const amount = roundMoney(Number(form.amount));
     if (!form.source.trim() || !Number.isFinite(amount) || amount <= 0 || !form.date) return;
     const record: Omit<IncomeEntry, "id"> = { ...form, source: form.source.trim(), amount };
     const next = editing
@@ -111,7 +97,7 @@ const Income = ({ user, onSave }: Props) => {
         <div className="heading-actions"><RecordDataTools recordType="incomes" records={incomes} noun="income" onImport={importIncomes} /><button className="primary-button" onClick={openAdd}><Plus size={16} /> Add income</button></div>
       </div>
 
-      <div className="stats-grid income-summary-grid" style={{ marginBottom: 24 }}>
+      <div className="stats-grid-three" style={{ marginBottom: 24 }}>
         <div className="stat-card">
           <div className="stat-card-top"><div className="stat-icon profit"><ArrowDownLeft size={19} /></div><span>Total income</span></div>
           <div className="stat-value positive">{fmt(total)}</div>
@@ -120,19 +106,12 @@ const Income = ({ user, onSave }: Props) => {
         <div className="stat-card">
           <div className="stat-card-top"><div className="stat-icon blue"><CircleDollarSign size={19} /></div><span>This month</span></div>
           <div className="stat-value">{fmt(thisMonth)}</div>
-          <div className={`stat-trend ${monthChange === null ? "neutral" : monthChange >= 0 ? "positive" : "negative"}`}>
-            {monthChange === null ? "Income received this month" : `${monthChange >= 0 ? "+" : "−"}${Math.abs(monthChange).toFixed(1)}% vs ${fmt(lastMonth)} last month`}
-          </div>
+          <div className="stat-trend neutral">Income received this month</div>
         </div>
         <div className="stat-card">
           <div className="stat-card-top"><div className="stat-icon cost"><CircleDollarSign size={19} /></div><span>Records</span></div>
           <div className="stat-value">{incomes.length}</div>
           <div className="stat-trend neutral">Income entries saved</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-card-top"><div className="stat-icon blue"><CalendarDays size={19} /></div><span>Average per month</span></div>
-          <div className="stat-value">{fmt(averageMonth)}</div>
-          <div className="stat-trend neutral">Across {monthsTracked} {monthsTracked === 1 ? "month" : "months"} with income</div>
         </div>
       </div>
 
@@ -152,7 +131,7 @@ const Income = ({ user, onSave }: Props) => {
           mode="income"
           currency={user.currency}
           records={analyticsRecords}
-          onClose={() => setAnalyticsOpen(false)}
+          onClose={closeAnalytics}
         />
       )}
 

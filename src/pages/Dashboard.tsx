@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef, useCallback, type ComponentProps } from "react";
+﻿import { useMemo, useState, useEffect, useRef, useCallback, type ComponentProps } from "react";
 import Highcharts from "highcharts";
 import { lazy, Suspense } from "react";
 import HighchartsStock from "highcharts/highstock";
@@ -13,17 +13,13 @@ echarts.registerTheme(ECHARTS_THEME, echartsTheme);
 import ReactECharts from "echarts-for-react";
 import type { EChartsInstance } from "echarts-for-react";
 import {
-  ArrowDownLeft,
   BarChart3,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Download,
-  ReceiptText,
   Search,
   ArrowDownUp,
-  PiggyBank,
-  ReceiptText,
   ShieldAlert,
   TrendingDown,
   TrendingUp,
@@ -32,6 +28,7 @@ import {
 } from "lucide-react";
 
 import StatCard from "../components/StatCard";
+import PersonalFinanceDashboard from "../components/PersonalFinanceDashboard";
 import ChartPanel from "../components/ChartPanel";
 const ChartFullscreenModal = lazy(() => import("../components/ChartFullscreenModal"));
 
@@ -169,22 +166,6 @@ const getTimeGreeting = (hour: number) => {
   return "Good night";
 };
 
-const MiniSparkline = ({ values, tone }: { values: number[]; tone: string }) => {
-  if (values.length < 2) return null;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const points = values
-    .map((value, index) => `${(index / (values.length - 1)) * 100},${28 - ((value - min) / span) * 24}`)
-    .join(" ");
-
-  return (
-    <svg className="dashboard-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <polyline points={points} fill="none" stroke={tone} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-};
-
 const createDailySeries = (
   startDate: Date,
   endDate: Date,
@@ -227,32 +208,12 @@ interface Props {
   transactionsEnabled?: boolean;
 }
 
-const Dashboard = ({ user, onAdd }: Props) => {
+const Dashboard = ({ user, onAdd, transactionsEnabled: transactionsFlag }: Props) => {
   const featureFlags = { ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) };
-  const tradingEnabled = isFeatureEnabled(featureFlags, "transactions");
+  const tradingEnabled = transactionsFlag ?? isFeatureEnabled(featureFlags, "transactions");
   const incomeEnabled = isFeatureEnabled(featureFlags, "income");
   const expensesEnabled = isFeatureEnabled(featureFlags, "expenses");
   const investmentEnabled = isFeatureEnabled(featureFlags, "investment");
-  const personalFinance = useMemo(() => {
-    const monthKey = formatDateKey(new Date()).slice(0, 7);
-    const incomes = user.incomes ?? [];
-    const expenses = user.expenses ?? [];
-    const incomeMonth = incomes
-      .filter((entry) => entry.date.slice(0, 7) === monthKey)
-      .reduce((sum, entry) => sum + entry.amount, 0);
-    const expenseMonth = expenses
-      .filter((entry) => entry.date.slice(0, 7) === monthKey)
-      .reduce((sum, entry) => sum + entry.amount, 0);
-    return {
-      incomeMonth,
-      expenseMonth,
-      incomeTotal: incomes.reduce((sum, entry) => sum + entry.amount, 0),
-      expenseTotal: expenses.reduce((sum, entry) => sum + entry.amount, 0),
-      incomeCount: incomes.length,
-      expenseCount: expenses.length,
-      netMonth: incomeMonth - expenseMonth,
-    };
-  }, [user.incomes, user.expenses]);
   const dashboardRef = useRef<HTMLDivElement>(null);
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
   const [currentLocalDate, setCurrentLocalDate] = useState(() => formatDateKey(new Date()));
@@ -575,9 +536,9 @@ const Dashboard = ({ user, onAdd }: Props) => {
     const dailyNet = new Map<string, { timestamp: number; signedAmount: number }>();
     const realizedRValues: number[] = [];
     const confidenceBands = [
-      { key: "low", label: "Lower confidence", range: "0–39", min: 0, max: 39, count: 0, wins: 0, net: 0, confidenceTotal: 0 },
-      { key: "medium", label: "Mid confidence", range: "40–69", min: 40, max: 69, count: 0, wins: 0, net: 0, confidenceTotal: 0 },
-      { key: "high", label: "Higher confidence", range: "70–100", min: 70, max: 100, count: 0, wins: 0, net: 0, confidenceTotal: 0 },
+      { key: "low", label: "Lower confidence", range: "0â€“39", min: 0, max: 39, count: 0, wins: 0, net: 0, confidenceTotal: 0 },
+      { key: "medium", label: "Mid confidence", range: "40â€“69", min: 40, max: 69, count: 0, wins: 0, net: 0, confidenceTotal: 0 },
+      { key: "high", label: "Higher confidence", range: "70â€“100", min: 70, max: 100, count: 0, wins: 0, net: 0, confidenceTotal: 0 },
     ];
 
     user.transactions.forEach((transaction) => {
@@ -656,9 +617,9 @@ const Dashboard = ({ user, onAdd }: Props) => {
     const positiveRTotal = positiveR.reduce((sum, value) => sum + value, 0);
     const negativeRTotal = Math.abs(negativeR.reduce((sum, value) => sum + value, 0));
     const rDistribution = [
-      { label: "< −2R", count: realizedRValues.filter((value) => value < -2).length, tone: "loss" },
-      { label: "−2R to −1R", count: realizedRValues.filter((value) => value >= -2 && value < -1).length, tone: "loss" },
-      { label: "−1R to 0", count: realizedRValues.filter((value) => value >= -1 && value < 0).length, tone: "loss" },
+      { label: "< âˆ’2R", count: realizedRValues.filter((value) => value < -2).length, tone: "loss" },
+      { label: "âˆ’2R to âˆ’1R", count: realizedRValues.filter((value) => value >= -2 && value < -1).length, tone: "loss" },
+      { label: "âˆ’1R to 0", count: realizedRValues.filter((value) => value >= -1 && value < 0).length, tone: "loss" },
       { label: "0R", count: realizedRValues.filter((value) => value === 0).length, tone: "flat" },
       { label: "0 to 1R", count: realizedRValues.filter((value) => value > 0 && value < 1).length, tone: "profit" },
       { label: "1R to 2R", count: realizedRValues.filter((value) => value >= 1 && value <= 2).length, tone: "profit" },
@@ -757,7 +718,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
     const label = tradeType === "profit" ? "Profit" : "Loss";
     setAverageTradeChart({
       title: `Average ${label} per Trade`,
-      subtitle: `${trades.length} ${tradeType === "profit" ? "profitable" : "losing"} trades · ${dashboardPeriodLabel.toLowerCase()} · selected trade amounts vs. average profit and loss`,
+      subtitle: `${trades.length} ${tradeType === "profit" ? "profitable" : "losing"} trades Â· ${dashboardPeriodLabel.toLowerCase()} Â· selected trade amounts vs. average profit and loss`,
       average: trades.length ? total / trades.length : 0,
       tradeCount: trades.length,
       chartHeight,
@@ -769,7 +730,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         title: { text: undefined },
         xAxis: { type: "datetime", title: { text: "Trade date" } },
         yAxis: { title: { text: `Amount (${user.displayCurrency ?? user.currency})` }, min: 0, labels: { formatter: function () { return formatMoney(Number(this.value)); } } },
-        tooltip: { shared: true, xDateFormat: "%e %b %Y", formatter: function (this: Highcharts.Point) { const points = this.points ?? [this]; return `${Highcharts.dateFormat("%e %b %Y", Number(this.x))}<br/>${points.map((point) => `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${formatMoney(Number(point.y ?? 0))}</b>`).join("<br/>")}`; } },
+        tooltip: { shared: true, xDateFormat: "%e %b %Y", formatter: function (this: Highcharts.Point) { const points = this.points ?? [this]; return `${Highcharts.dateFormat("%e %b %Y", Number(this.x))}<br/>${points.map((point) => `<span style="color:${point.color}">â—</span> ${point.series.name}: <b>${formatMoney(Number(point.y ?? 0))}</b>`).join("<br/>")}`; } },
         legend: { enabled: true },
         credits: { enabled: false },
         plotOptions: { series: { animation: false, marker: { enabled: trades.length <= 40, radius: 3 } } },
@@ -826,7 +787,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         title: { text: undefined },
         xAxis: { type: "datetime", title: { text: "Trade date" } },
         yAxis: { title: { text: `Cumulative result (${user.displayCurrency ?? user.currency})` }, labels: { formatter: function () { return formatMoney(Number(this.value)); } }, plotLines: [{ value: 0, color: "#718096", width: 1, dashStyle: "ShortDash" }] },
-        tooltip: { shared: true, xDateFormat: "%e %b %Y", formatter: function (this: Highcharts.Point) { const points = this.points ?? [this]; return `${Highcharts.dateFormat("%e %b %Y", Number(this.x))}<br/>${points.map((point) => `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${formatMoney(Number(point.y ?? 0))}</b>`).join("<br/>")}`; } },
+        tooltip: { shared: true, xDateFormat: "%e %b %Y", formatter: function (this: Highcharts.Point) { const points = this.points ?? [this]; return `${Highcharts.dateFormat("%e %b %Y", Number(this.x))}<br/>${points.map((point) => `<span style="color:${point.color}">â—</span> ${point.series.name}: <b>${formatMoney(Number(point.y ?? 0))}</b>`).join("<br/>")}`; } },
         legend: { enabled: true },
         credits: { enabled: false },
         plotOptions: { series: { animation: false, marker: { enabled: datedTrades.length <= 80, radius: 3 } } },
@@ -1138,7 +1099,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         summary: [
           { label: "All-time savings", value: money(cashFlowStats.savings), tone: cashFlowStats.savings >= 0 ? "positive" as const : "negative" as const },
           { label: "This month", value: money(cashFlowStats.thisMonthSavings), tone: cashFlowStats.thisMonthSavings >= 0 ? "positive" as const : "negative" as const },
-          { label: "Savings rate", value: savingsRate === null ? "—" : `${savingsRate.toFixed(1)}%` },
+          { label: "Savings rate", value: savingsRate === null ? "â€”" : `${savingsRate.toFixed(1)}%` },
           { label: "Months tracked", value: String(monthsTracked) },
         ],
       },
@@ -1152,7 +1113,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         summary: [
           { label: "Current balance", value: money(currentBalance) },
           { label: "Starting balance", value: money(user.startingBalance) },
-          { label: "Change since start", value: `${balanceChange >= 0 ? "+" : "−"}${money(Math.abs(balanceChange))}`, tone: balanceChange >= 0 ? "positive" as const : "negative" as const },
+          { label: "Change since start", value: `${balanceChange >= 0 ? "+" : "âˆ’"}${money(Math.abs(balanceChange))}`, tone: balanceChange >= 0 ? "positive" as const : "negative" as const },
           { label: "Recorded trades", value: String(user.transactions.length) },
         ],
       },
@@ -1274,7 +1235,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
       tooltip: {
         xDateFormat: "%B %Y",
         pointFormatter: function (this: Highcharts.Point) {
-          return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${formatTrendValue(Number(this.y ?? 0))}</b>`;
+          return `<span style="color:${this.color}">â—</span> ${this.series.name}: <b>${formatTrendValue(Number(this.y ?? 0))}</b>`;
         },
       },
       plotOptions: {
@@ -1808,7 +1769,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         startOnTick: false,
         endOnTick: false,
         ...(() => {
-          // candles = [timestamp, open, high, low, close] — indices 1-4
+          // candles = [timestamp, open, high, low, close] â€” indices 1-4
           if (candles.length === 0) return {};
           const allLows  = candles.map((pt: [number,number,number,number,number]) => pt[3]);
           const allHighs = candles.map((pt: [number,number,number,number,number]) => pt[2]);
@@ -2000,7 +1961,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         const change = value - user.startingBalance;
         const changePercent = user.startingBalance > 0 ? ((change / user.startingBalance) * 100).toFixed(2) : "0";
         const changeColor = change >= 0 ? "#22c55e" : "#ef4444";
-        const changeIcon = change >= 0 ? "↑" : "↓";
+        const changeIcon = change >= 0 ? "â†‘" : "â†“";
         return `<div style="background:#0b0c0e;border:2px solid rgba(59,130,246,0.6);border-radius:14px;padding:14px 18px;min-width:200px;box-shadow:0 25px 80px rgba(0,0,0,0.9),inset 0 1px 3px rgba(255,255,255,0.15)">
           <div style="color:#5e6b80;font-size:9px;margin-bottom:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase">${date}</div>
           <div style="color:#60a5fa;font-size:18px;font-weight:900;letter-spacing:-0.8px;margin-bottom:10px">${formatMoney(value)}</div>
@@ -2323,49 +2284,14 @@ const Dashboard = ({ user, onAdd }: Props) => {
         </div>
       </div>
 
-      {(incomeEnabled || expensesEnabled) && (
-        <div className="stats-grid" style={{ marginBottom: 20 }}>
-          {incomeEnabled && (
-            <StatCard
-              title="Total income"
-              value={personalFinance.incomeTotal}
-              formatValue={(value) => formatCurrency(value, user.currency)}
-              subtitle={`${formatCurrency(personalFinance.incomeMonth, user.currency)} this month · ${personalFinance.incomeCount} ${personalFinance.incomeCount === 1 ? "record" : "records"}`}
-              icon={<ArrowDownLeft size={19} />}
-              colorVariant="green"
-            />
-          )}
-          {expensesEnabled && (
-            <StatCard
-              title="Total expenses"
-              value={personalFinance.expenseTotal}
-              formatValue={(value) => formatCurrency(value, user.currency)}
-              subtitle={`${formatCurrency(personalFinance.expenseMonth, user.currency)} this month · ${personalFinance.expenseCount} ${personalFinance.expenseCount === 1 ? "record" : "records"}`}
-              positive={false}
-              icon={<ReceiptText size={19} />}
-              colorVariant="red"
-            />
-          )}
-          {incomeEnabled && expensesEnabled && (
-            <StatCard
-              title="Net this month"
-              value={personalFinance.netMonth}
-              formatValue={(value) => formatCurrency(value, user.currency)}
-              subtitle={`Income ${formatCurrency(personalFinance.incomeMonth, user.currency)} minus expenses ${formatCurrency(personalFinance.expenseMonth, user.currency)}`}
-              positive={personalFinance.netMonth >= 0}
-              icon={<Wallet size={19} />}
-              colorVariant="blue"
-            />
-          )}
-        </div>
-      )}
+      <PersonalFinanceDashboard incomes={user.incomes ?? []} expenses={user.expenses ?? []} lends={user.lends ?? []} currency={user.currency} balance={null} />
 
       {!tradingEnabled && !incomeEnabled && !expensesEnabled && (
         <div className="storage-info dashboard-intro">
           <div className="storage-icon">+</div>
           <div>
             <strong>No modules are switched on</strong>
-            <p>Turn on Income, Expenses, or Transactions in Settings → Features to see dashboard cards.</p>
+            <p>Turn on Income, Expenses, or Transactions in Settings â†’ Features to see dashboard cards.</p>
           </div>
         </div>
       )}
@@ -2376,7 +2302,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           <div className="dashboard-risk-guard-icon"><ShieldAlert size={18} /></div>
           <div className="dashboard-risk-guard-copy">
             <strong>{dailyLossLimitState === "reached" ? "Daily loss limit reached" : dailyLossLimitState === "approaching" ? "Approaching your daily loss limit" : "Daily loss guard"}</strong>
-            <span>{formatCurrency(todayLossUsed, user.currency)} of {formatCurrency(configuredDailyLossLimit, user.currency)} used · Today’s net P&amp;L {formatCurrency(todayNetPnl, user.currency)}</span>
+            <span>{formatCurrency(todayLossUsed, user.currency)} of {formatCurrency(configuredDailyLossLimit, user.currency)} used Â· Todayâ€™s net P&amp;L {formatCurrency(todayNetPnl, user.currency)}</span>
             <div className="dashboard-risk-guard-track" aria-label={`${Math.round(dailyLossLimitProgress)}% of daily loss limit used`}>
               <i style={{ width: `${dailyLossLimitProgress}%` }} />
             </div>
@@ -2391,7 +2317,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           value={currentBalance}
           formatValue={(value) => formatCurrency(value, user.currency)}
           subtitle={
-            `${formatCurrency(Math.abs(netPerformance), user.currency)} ${netPerformance >= 0 ? "above" : "below"} starting balance${user.investmentIncluded && (user.investments ?? []).length > 0 ? " · includes investments" : ""} · view trend`
+            `${formatCurrency(Math.abs(netPerformance), user.currency)} ${netPerformance >= 0 ? "above" : "below"} starting balance${user.investmentIncluded && (user.investments ?? []).length > 0 ? " Â· includes investments" : ""} Â· view trend`
           }
           positive={netPerformance >= 0}
           icon={<Wallet size={19} />}
@@ -2403,7 +2329,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Total profit"
           value={dashboardPerformanceIncludesCosts ? periodStats.totalProfit : periodStats.grossProfit}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.profitCount : periodStats.grossProfitCount} profitable trades · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel.toLowerCase()} · view trend`}
+          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.profitCount : periodStats.grossProfitCount} profitable trades Â· ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} Â· ${dashboardPeriodLabel.toLowerCase()} Â· view trend`}
           positive
           icon={<TrendingUp size={19} />}
           colorVariant="green"
@@ -2414,7 +2340,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Total loss"
           value={dashboardPerformanceIncludesCosts ? periodStats.totalLoss : periodStats.grossLoss}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.lossCount : periodStats.grossLossCount} losing trades · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel.toLowerCase()} · view trend`}
+          subtitle={`${dashboardPerformanceIncludesCosts ? periodStats.lossCount : periodStats.grossLossCount} losing trades Â· ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} Â· ${dashboardPeriodLabel.toLowerCase()} Â· view trend`}
           positive={false}
           icon={<TrendingDown size={19} />}
           colorVariant="red"
@@ -2425,7 +2351,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Net performance"
           value={dashboardPerformanceIncludesCosts ? periodStats.net : periodStats.grossNet}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage) === null ? "Return unavailable" : `${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)! >= 0 ? "+" : ""}${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)!.toFixed(1)}% return`} · ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} · ${dashboardPeriodLabel} · view trend`}
+          subtitle={`${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage) === null ? "Return unavailable" : `${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)! >= 0 ? "+" : ""}${(dashboardPerformanceIncludesCosts ? periodStats.returnPercentage : periodStats.grossReturnPercentage)!.toFixed(1)}% return`} Â· ${dashboardPerformanceIncludesCosts ? "after costs" : "before costs"} Â· ${dashboardPeriodLabel} Â· view trend`}
           positive={(dashboardPerformanceIncludesCosts ? periodStats.net : periodStats.grossNet) >= 0}
           icon={<BarChart3 size={19} />}
           colorVariant={(dashboardPerformanceIncludesCosts ? periodStats.net : periodStats.grossNet) >= 0 ? "green" : "amber"}
@@ -2440,7 +2366,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Win Rate"
           value={periodStats.winRate}
           formatValue={(value) => `${value.toFixed(1)}%`}
-          subtitle={`${periodStats.profitCount} wins, ${periodStats.lossCount} losses · ${dashboardPeriodLabel.toLowerCase()} · view trend`}
+          subtitle={`${periodStats.profitCount} wins, ${periodStats.lossCount} losses Â· ${dashboardPeriodLabel.toLowerCase()} Â· view trend`}
           positive={periodStats.winRate >= 50}
           icon={<TrendingUp size={19} />}
           colorVariant="purple"
@@ -2451,7 +2377,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Avg Profit/Trade"
           value={periodStats.avgProfitPerTrade}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${periodStats.profitCount} profitable trades · ${dashboardPeriodLabel.toLowerCase()}`}
+          subtitle={`${periodStats.profitCount} profitable trades Â· ${dashboardPeriodLabel.toLowerCase()}`}
           positive
           icon={<TrendingUp size={19} />}
           colorVariant="green"
@@ -2462,7 +2388,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Avg Loss/Trade"
           value={periodStats.avgLossPerTrade}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${periodStats.lossCount} losing trades · ${dashboardPeriodLabel.toLowerCase()}`}
+          subtitle={`${periodStats.lossCount} losing trades Â· ${dashboardPeriodLabel.toLowerCase()}`}
           positive={false}
           icon={<TrendingDown size={19} />}
           colorVariant="red"
@@ -2473,7 +2399,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Total Trades"
           value={periodStats.totalTrades}
           formatValue={(value) => value.toFixed(0)}
-          subtitle={`${dashboardPeriodLabel} transactions · view trend`}
+          subtitle={`${dashboardPeriodLabel} transactions Â· view trend`}
           positive
           icon={<BarChart3 size={19} />}
           colorVariant="blue"
@@ -2486,7 +2412,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="Today P&L"
           value={todayPnlIncludesCosts ? todayStats.net : todayStats.gross}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${todayStats.trades} ${todayStats.trades === 1 ? "trade" : "trades"} today · ${todayPnlIncludesCosts ? "after costs" : "before costs"}`}
+          subtitle={`${todayStats.trades} ${todayStats.trades === 1 ? "trade" : "trades"} today Â· ${todayPnlIncludesCosts ? "after costs" : "before costs"}`}
           positive={(todayPnlIncludesCosts ? todayStats.net : todayStats.gross) >= 0}
           icon={<CalendarDays size={19} />}
           colorVariant={(todayPnlIncludesCosts ? todayStats.net : todayStats.gross) >= 0 ? "green" : "red"}
@@ -2509,7 +2435,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           title="1-Year Performance"
           value={oneYearPerformance.net}
           formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${oneYearPerformance.trades} trades · ${oneYearPerformance.returnPercentage === null ? "return % unavailable (no opening balance)" : `${oneYearPerformance.returnPercentage >= 0 ? "+" : ""}${oneYearPerformance.returnPercentage.toFixed(1)}% vs. opening balance`} · view trend`}
+          subtitle={`${oneYearPerformance.trades} trades Â· ${oneYearPerformance.returnPercentage === null ? "return % unavailable (no opening balance)" : `${oneYearPerformance.returnPercentage >= 0 ? "+" : ""}${oneYearPerformance.returnPercentage.toFixed(1)}% vs. opening balance`} Â· view trend`}
           positive={oneYearPerformance.net >= 0}
           icon={<CalendarDays size={19} />}
           colorVariant={oneYearPerformance.net >= 0 ? "green" : "red"}
@@ -2524,7 +2450,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           secondaryLabel="All-time trade result"
           secondaryValue={formatCurrency(transactionNetPnl, user.currency)}
           subtitle={peakProfit > 0
-            ? `${formatCurrency(Math.max(0, peakProfit - transactionNetPnl), user.currency)} below best · ${drawdownFromPeakPercent.toFixed(1)}% of best profit erased`
+            ? `${formatCurrency(Math.max(0, peakProfit - transactionNetPnl), user.currency)} below best Â· ${drawdownFromPeakPercent.toFixed(1)}% of best profit erased`
             : "No profit recorded yet"}
           positive={drawdownFromPeakPercent === 0}
           icon={<TrendingUp size={19} />}
@@ -2541,7 +2467,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
           secondaryLabel="All-time trade result"
           secondaryValue={formatCurrency(transactionNetPnl, user.currency)}
           subtitle={peakLoss < 0
-            ? `Up ${formatCurrency(Math.max(0, transactionNetPnl - peakLoss), user.currency)} from worst · ${recoveryFromPeakLossPercent.toFixed(1)}% recovered`
+            ? `Up ${formatCurrency(Math.max(0, transactionNetPnl - peakLoss), user.currency)} from worst Â· ${recoveryFromPeakLossPercent.toFixed(1)}% recovered`
             : "No losses recorded yet"}
           positive={recoveryFromPeakLossPercent > 0}
           icon={<TrendingDown size={19} />}
@@ -2550,57 +2476,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
         />
       </div>
 
-      {user.incomeTrackingEnabled !== false && user.expenseTrackingEnabled !== false && (
-      <div className="stats-grid">
-        <StatCard
-          title="All-time income"
-          value={cashFlowStats.totalIncome}
-          formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${formatCurrency(cashFlowStats.thisMonthIncome, user.currency)} this month · ${cashFlowStats.incomeRecords} ${cashFlowStats.incomeRecords === 1 ? "record" : "records"} · view trend`}
-          positive
-          icon={<ArrowDownLeft size={19} />}
-          colorVariant="green"
-          onClick={() => openCashFlowTrend("income")}
-          footerAction={<MiniSparkline values={cashFlowStats.cumulative.map((point) => point.income)} tone="#22c55e" />}
-        />
 
-        <StatCard
-          title="All-time expenses"
-          value={cashFlowStats.totalExpenses}
-          formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${formatCurrency(cashFlowStats.thisMonthExpenses, user.currency)} this month · ${cashFlowStats.expenseRecords} ${cashFlowStats.expenseRecords === 1 ? "record" : "records"} · view trend`}
-          positive={false}
-          icon={<ReceiptText size={19} />}
-          colorVariant="red"
-          onClick={() => openCashFlowTrend("expenses")}
-          footerAction={<MiniSparkline values={cashFlowStats.cumulative.map((point) => point.expenses)} tone="#ef4444" />}
-        />
-
-        <StatCard
-          title="All-time savings"
-          value={cashFlowStats.savings}
-          formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`${formatCurrency(cashFlowStats.thisMonthSavings, user.currency)} saved this month · income minus expenses · view trend`}
-          positive={cashFlowStats.savings >= 0}
-          icon={<PiggyBank size={19} />}
-          colorVariant="blue"
-          onClick={() => openCashFlowTrend("savings")}
-          footerAction={<MiniSparkline values={cashFlowStats.cumulative.map((point) => point.savings)} tone="#4f8cff" />}
-        />
-
-        <StatCard
-          title="Available balance"
-          value={currentBalance}
-          formatValue={(value) => formatCurrency(value, user.currency)}
-          subtitle={`Current balance from trades, expenses and investments · view trend`}
-          positive={currentBalance >= 0}
-          icon={<Wallet size={19} />}
-          colorVariant="purple"
-          onClick={() => openCashFlowTrend("balance")}
-          footerAction={<MiniSparkline values={(wealthData as Array<[number, number]>).slice(-40).map((point) => point[1])} tone="#a78bfa" />}
-        />
-      </div>
-      )}
 
       <div className="charts-two-column dashboard-chart-grid">
         <ChartPanel
@@ -2632,23 +2508,23 @@ const Dashboard = ({ user, onAdd }: Props) => {
           <div className="dashboard-risk-metrics">
             <article title="Total profitable transaction results divided by total losing transaction results for the selected period.">
               <span>Profit factor</span>
-              <strong>{periodStats.profitFactor == null ? (periodStats.totalTrades ? "∞" : "—") : periodStats.profitFactor.toFixed(2)}</strong>
+              <strong>{periodStats.profitFactor == null ? (periodStats.totalTrades ? "âˆž" : "â€”") : periodStats.profitFactor.toFixed(2)}</strong>
               <small>{periodStats.profitFactor == null ? (periodStats.totalTrades ? "No losses recorded in this period" : "No trades in this period") : "Net gains per unit of net losses"}</small>
             </article>
             <article title="Average signed P&amp;L per recorded transaction in the selected period.">
               <span>Expectancy per trade</span>
-              <strong className={periodStats.expectancy >= 0 ? "positive" : "negative"}>{periodStats.totalTrades ? formatCurrency(periodStats.expectancy, user.currency) : "—"}</strong>
+              <strong className={periodStats.expectancy >= 0 ? "positive" : "negative"}>{periodStats.totalTrades ? formatCurrency(periodStats.expectancy, user.currency) : "â€”"}</strong>
               <small>{periodStats.totalTrades ? `Average net result across ${periodStats.totalTrades} trades` : "No trades in this period"}</small>
             </article>
             <article title="Largest daily decline from a previous high-water mark during the selected period.">
               <span>Maximum drawdown</span>
-              <strong className={periodStats.maxDrawdown > 0 ? "negative" : "positive"}>{periodStats.totalTrades ? formatCurrency(periodStats.maxDrawdown, user.currency) : "—"}</strong>
+              <strong className={periodStats.maxDrawdown > 0 ? "negative" : "positive"}>{periodStats.totalTrades ? formatCurrency(periodStats.maxDrawdown, user.currency) : "â€”"}</strong>
               <small>{!periodStats.totalTrades ? "No trades in this period" : periodStats.maxDrawdownPercent == null ? "Peak-equity percentage unavailable" : `${periodStats.maxDrawdownPercent.toFixed(2)}% of peak equity`}</small>
             </article>
             <article title="Selected-period net result divided by maximum drawdown. This describes how net gains compare with the largest recorded decline.">
               <span>Recovery factor</span>
-              <strong className={periodStats.recoveryFactor == null ? "neutral" : periodStats.recoveryFactor >= 0 ? "positive" : "negative"}>{periodStats.recoveryFactor == null ? "—" : `${periodStats.recoveryFactor.toFixed(2)}×`}</strong>
-              <small>{periodStats.recoveryFactor == null ? "No drawdown recorded in this period" : "Net result ÷ maximum drawdown"}</small>
+              <strong className={periodStats.recoveryFactor == null ? "neutral" : periodStats.recoveryFactor >= 0 ? "positive" : "negative"}>{periodStats.recoveryFactor == null ? "â€”" : `${periodStats.recoveryFactor.toFixed(2)}Ã—`}</strong>
+              <small>{periodStats.recoveryFactor == null ? "No drawdown recorded in this period" : "Net result Ã· maximum drawdown"}</small>
             </article>
           </div>
         </section>
@@ -2661,7 +2537,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
                 <option value="all">All asset types</option>
                 {INVESTMENT_TYPE_OPTIONS.map((type) => <option key={type} value={type}>{INVESTMENT_TYPE_LABELS[type]}</option>)}
               </select></label>
-              <div className="dashboard-portfolio-total"><small>{portfolioTypeFilter === "all" ? "All open holdings · saved values" : `${INVESTMENT_TYPE_LABELS[portfolioTypeFilter]} · saved values`}</small><strong>{formatCurrency(portfolioLens.marketValue, user.currency)}</strong></div>
+              <div className="dashboard-portfolio-total"><small>{portfolioTypeFilter === "all" ? "All open holdings Â· saved values" : `${INVESTMENT_TYPE_LABELS[portfolioTypeFilter]} Â· saved values`}</small><strong>{formatCurrency(portfolioLens.marketValue, user.currency)}</strong></div>
             </div>
           </div>
           <div className="dashboard-portfolio-lens-grid">
@@ -2673,7 +2549,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
                 <i aria-hidden="true"><span style={{ width: `${Math.min(100, row.share)}%` }} /></i>
               </div>)}
               <div className="dashboard-exposure-insights">
-                <article><span>Largest position</span><strong>{portfolioLens.largestHolding?.name ?? "—"}</strong><small>{portfolioLens.largestHoldingShare.toFixed(1)}% of open value</small></article>
+                <article><span>Largest position</span><strong>{portfolioLens.largestHolding?.name ?? "â€”"}</strong><small>{portfolioLens.largestHoldingShare.toFixed(1)}% of open value</small></article>
                 <article title="A value-weighted estimate of how evenly your current portfolio is spread. Higher values mean a more even spread."><span>Diversification equivalent</span><strong>{portfolioLens.effectiveHoldingCount.toFixed(1)} equal-sized holdings</strong><small>Higher means value is spread more evenly</small></article>
               </div>
             </div>
@@ -2682,7 +2558,7 @@ const Dashboard = ({ user, onAdd }: Props) => {
               <p>See how your saved total changes if all open positions move by the same percentage.</p>
               <div className="dashboard-scenario-grid">{portfolioLens.scenarios.map((scenario) => <article className={scenario.shock < 0 ? "down" : scenario.shock > 0 ? "up" : "base"} key={scenario.shock}>
                 <span>{scenario.shock > 0 ? "+" : ""}{scenario.shock}%</span>
-                <strong>{scenario.shock === 0 ? formatCurrency(scenario.resultingValue, user.currency) : `${scenario.change > 0 ? "+" : "−"}${formatCurrency(Math.abs(scenario.change), user.currency)}`}</strong>
+                <strong>{scenario.shock === 0 ? formatCurrency(scenario.resultingValue, user.currency) : `${scenario.change > 0 ? "+" : "âˆ’"}${formatCurrency(Math.abs(scenario.change), user.currency)}`}</strong>
                 <small>{scenario.shock === 0 ? "Current value" : `Value after shock: ${formatCurrency(scenario.resultingValue, user.currency)}`}</small>
               </article>)}</div>
               <small className="dashboard-scenario-note">Illustrative only: applies one uniform shock to saved values; it is not a forecast and does not model asset-specific behavior, fees, or liquidity.</small>
@@ -2693,12 +2569,12 @@ const Dashboard = ({ user, onAdd }: Props) => {
 
 
         <section className="dashboard-conviction" aria-label="Confidence level outcomes">
-          <div className="dashboard-conviction-heading"><div><span>DECISION QUALITY</span><h2>Confidence and outcomes</h2><p>Compare saved confidence ratings with realized results · {dashboardPeriodLabel}</p></div><small>{periodStats.conviction.bands.reduce((sum, band) => sum + band.count, 0)} rated records</small></div>
+          <div className="dashboard-conviction-heading"><div><span>DECISION QUALITY</span><h2>Confidence and outcomes</h2><p>Compare saved confidence ratings with realized results Â· {dashboardPeriodLabel}</p></div><small>{periodStats.conviction.bands.reduce((sum, band) => sum + band.count, 0)} rated records</small></div>
           <div className="dashboard-conviction-summary">
             <article>
               <span>High vs. low average net result</span>
               <strong className={periodStats.conviction.highLowExpectancyGap == null ? "neutral" : periodStats.conviction.highLowExpectancyGap >= 0 ? "positive" : "negative"}>{periodStats.conviction.highLowExpectancyGap == null ? "Need more data" : `${periodStats.conviction.highLowExpectancyGap >= 0 ? "+" : ""}${formatCurrency(periodStats.conviction.highLowExpectancyGap, user.currency)} / record`}</strong>
-              <small>{periodStats.conviction.highLowExpectancyGap == null ? "Need at least 5 records in both confidence bands" : "Per-record average · higher confidence minus lower confidence"}</small>
+              <small>{periodStats.conviction.highLowExpectancyGap == null ? "Need at least 5 records in both confidence bands" : "Per-record average Â· higher confidence minus lower confidence"}</small>
             </article>
             <div className="dashboard-conviction-legend"><span><i className="outcome" /> Realized win rate</span><span><i className="confidence" /> Average saved confidence</span></div>
           </div>
@@ -2711,38 +2587,38 @@ const Dashboard = ({ user, onAdd }: Props) => {
                   {band.avgConfidence != null && <i className="confidence" style={{ left: `${band.avgConfidence}%` }} />}
                 </div>
                 <div className="dashboard-conviction-band-values">
-                  <b>{band.winRate == null ? "—" : `${band.winRate.toFixed(1)}% realized wins`}</b>
+                  <b>{band.winRate == null ? "â€”" : `${band.winRate.toFixed(1)}% realized wins`}</b>
                   <span>{band.avgConfidence == null ? "No ratings" : `${band.avgConfidence.toFixed(0)} avg rating`}</span>
                   <span className={band.winRate == null || band.avgConfidence == null ? "rating-gap neutral" : `rating-gap ${band.winRate - band.avgConfidence >= 0 ? "positive" : "negative"}`}>
-                    {band.winRate == null || band.avgConfidence == null ? "Rating gap —" : `Rating gap ${band.winRate - band.avgConfidence >= 0 ? "+" : "−"}${Math.abs(band.winRate - band.avgConfidence).toFixed(0)} pts`}
+                    {band.winRate == null || band.avgConfidence == null ? "Rating gap â€”" : `Rating gap ${band.winRate - band.avgConfidence >= 0 ? "+" : "âˆ’"}${Math.abs(band.winRate - band.avgConfidence).toFixed(0)} pts`}
                   </span>
                 </div>
               </div>
-              <div className="dashboard-conviction-band-result"><strong className={band.averageResult == null ? "neutral" : band.averageResult >= 0 ? "positive" : "negative"}>{band.averageResult == null ? "—" : formatCurrency(band.averageResult, user.currency)}</strong><span>avg net / record</span><small>{band.count} {band.count === 1 ? "record" : "records"}{band.count > 0 && band.count < 5 ? " · early sample" : ""}</small></div>
+              <div className="dashboard-conviction-band-result"><strong className={band.averageResult == null ? "neutral" : band.averageResult >= 0 ? "positive" : "negative"}>{band.averageResult == null ? "â€”" : formatCurrency(band.averageResult, user.currency)}</strong><span>avg net / record</span><small>{band.count} {band.count === 1 ? "record" : "records"}{band.count > 0 && band.count < 5 ? " Â· early sample" : ""}</small></div>
             </article>)}
           </div>
           <p className="dashboard-conviction-note">Confidence is a subjective decision rating, not a probability. Rating gap compares realized win rate with the average rating for context only; it is not a calibration score. Bands with fewer than 5 records are early samples.</p>
         </section>
 
         {periodStats.riskUnits.count > 0 && <section className="dashboard-risk-unit-lab" aria-label="Risk-normalized trade performance">
-          <div className="dashboard-risk-unit-heading"><div><span>RISK-NORMALIZED PERFORMANCE</span><h2>R-multiple lab</h2><p>Measure trade outcomes against the amount you planned to risk · {dashboardPeriodLabel}</p></div><small>{periodStats.riskUnits.count} of {periodStats.riskUnits.total} records risk-tagged</small></div>
+          <div className="dashboard-risk-unit-heading"><div><span>RISK-NORMALIZED PERFORMANCE</span><h2>R-multiple lab</h2><p>Measure trade outcomes against the amount you planned to risk Â· {dashboardPeriodLabel}</p></div><small>{periodStats.riskUnits.count} of {periodStats.riskUnits.total} records risk-tagged</small></div>
           <>
             <div className="dashboard-risk-unit-metrics">
               <article><span>Expectancy</span><strong className={periodStats.riskUnits.expectancy! >= 0 ? "positive" : "negative"}>{periodStats.riskUnits.expectancy! >= 0 ? "+" : ""}{periodStats.riskUnits.expectancy!.toFixed(2)}R</strong><small>Average net result per risk-tagged record</small></article>
-              <article><span>Median outcome</span><strong className={periodStats.riskUnits.median! >= 0 ? "positive" : "negative"}>{periodStats.riskUnits.median! >= 0 ? "+" : ""}{periodStats.riskUnits.median!.toFixed(2)}R</strong><small>Middle outcome · less affected by outliers</small></article>
-              <article><span>R profit factor</span><strong>{periodStats.riskUnits.profitFactor === Number.POSITIVE_INFINITY ? "∞" : periodStats.riskUnits.profitFactor!.toFixed(2)}</strong><small>Sum of winning R ÷ absolute losing R</small></article>
-              <article><span>Average win / loss</span><strong>{periodStats.riskUnits.averageWin == null ? "—" : `+${periodStats.riskUnits.averageWin.toFixed(2)}R`} / {periodStats.riskUnits.averageLoss == null ? "—" : `${periodStats.riskUnits.averageLoss.toFixed(2)}R`}</strong><small>Average winning R · average losing R</small></article>
-              <article><span>Risk data coverage</span><strong>{periodStats.riskUnits.total ? `${(periodStats.riskUnits.count / periodStats.riskUnits.total * 100).toFixed(0)}%` : "—"}</strong><small>{periodStats.riskUnits.count} of {periodStats.riskUnits.total} records include planned risk</small></article>
+              <article><span>Median outcome</span><strong className={periodStats.riskUnits.median! >= 0 ? "positive" : "negative"}>{periodStats.riskUnits.median! >= 0 ? "+" : ""}{periodStats.riskUnits.median!.toFixed(2)}R</strong><small>Middle outcome Â· less affected by outliers</small></article>
+              <article><span>R profit factor</span><strong>{periodStats.riskUnits.profitFactor === Number.POSITIVE_INFINITY ? "âˆž" : periodStats.riskUnits.profitFactor!.toFixed(2)}</strong><small>Sum of winning R Ã· absolute losing R</small></article>
+              <article><span>Average win / loss</span><strong>{periodStats.riskUnits.averageWin == null ? "â€”" : `+${periodStats.riskUnits.averageWin.toFixed(2)}R`} / {periodStats.riskUnits.averageLoss == null ? "â€”" : `${periodStats.riskUnits.averageLoss.toFixed(2)}R`}</strong><small>Average winning R Â· average losing R</small></article>
+              <article><span>Risk data coverage</span><strong>{periodStats.riskUnits.total ? `${(periodStats.riskUnits.count / periodStats.riskUnits.total * 100).toFixed(0)}%` : "â€”"}</strong><small>{periodStats.riskUnits.count} of {periodStats.riskUnits.total} records include planned risk</small></article>
             </div>
             <div className="dashboard-r-distribution">
-              <div className="dashboard-r-distribution-heading"><strong>Realized outcome distribution</strong><span>Each record = net P&amp;L ÷ planned risk</span></div>
+              <div className="dashboard-r-distribution-heading"><strong>Realized outcome distribution</strong><span>Each record = net P&amp;L Ã· planned risk</span></div>
               <div className="dashboard-r-bins">{periodStats.riskUnits.distribution.map((bin) => <div className="dashboard-r-bin" key={bin.label}>
                 <div className="dashboard-r-bin-bar"><span className={bin.tone} style={{ height: `${bin.width}%` }} /></div>
                 <b>{bin.count}</b><small>{bin.label}</small>
               </div>)}</div>
             </div>
           </>
-          <p className="dashboard-risk-unit-note">R-multiple normalizes gains and losses by each trade’s own planned risk, so differently sized records can be compared. It is only as reliable as the risk amounts entered; it does not infer stops or assume a risk amount for older trades.</p>
+          <p className="dashboard-risk-unit-note">R-multiple normalizes gains and losses by each tradeâ€™s own planned risk, so differently sized records can be compared. It is only as reliable as the risk amounts entered; it does not infer stops or assume a risk amount for older trades.</p>
         </section>}
 
         <ChartPanel
@@ -2906,14 +2782,14 @@ const Dashboard = ({ user, onAdd }: Props) => {
                     return <div className="daily-pnl-trade" key={trade.id}>
                       <span className="daily-pnl-trade-time">{tradeDate?.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
                       <span className="daily-pnl-trade-note">{trade.note?.trim() || trade.category || "Trade"}</span>
-                      <small>{trade.category || "Uncategorized"}{(trade.costAmount ?? 0) > 0 ? ` · Costs ${formatCurrency(trade.costAmount ?? 0, user.currency)}` : ""}</small>
+                      <small>{trade.category || "Uncategorized"}{(trade.costAmount ?? 0) > 0 ? ` Â· Costs ${formatCurrency(trade.costAmount ?? 0, user.currency)}` : ""}</small>
                       <b className={shownAmount >= 0 ? "profit" : "loss"}>{formatCurrency(shownAmount, user.currency)}</b>
                     </div>;
                 })}</div>
                 </article>) : <div className="daily-pnl-empty"><strong>No matching trading days</strong><span>Adjust your search or result filter to see more history.</span><button type="button" onClick={() => { setDailyPnlSearch(""); setDailyPnlFilter("all"); setDailyPnlPage(0); }}>Clear filters</button></div>}
               </div>
               {filteredDailyPnlHistory.length > 0 && <footer className="daily-pnl-pagination">
-                <span>Showing {dailyPnlPage * dailyPnlPageSize + 1}–{Math.min((dailyPnlPage + 1) * dailyPnlPageSize, filteredDailyPnlHistory.length)} of {filteredDailyPnlHistory.length} days · {todayPnlIncludesCosts ? "After costs" : "Before costs"}</span>
+                <span>Showing {dailyPnlPage * dailyPnlPageSize + 1}â€“{Math.min((dailyPnlPage + 1) * dailyPnlPageSize, filteredDailyPnlHistory.length)} of {filteredDailyPnlHistory.length} days Â· {todayPnlIncludesCosts ? "After costs" : "Before costs"}</span>
                 <div><button type="button" onClick={() => setDailyPnlPage((page) => Math.max(0, page - 1))} disabled={dailyPnlPage === 0} aria-label="Previous days"><ChevronLeft size={16} /> Previous</button><span>Page {dailyPnlPage + 1} of {dailyPnlPageCount}</span><button type="button" onClick={() => setDailyPnlPage((page) => Math.min(dailyPnlPageCount - 1, page + 1))} disabled={dailyPnlPage >= dailyPnlPageCount - 1} aria-label="Next days">Next <ChevronRight size={16} /></button></div>
               </footer>}
             </> : <div className="daily-pnl-empty">No trading results have been recorded yet.</div>}
@@ -2925,3 +2801,9 @@ const Dashboard = ({ user, onAdd }: Props) => {
 };
 
 export default Dashboard;
+
+
+
+
+
+

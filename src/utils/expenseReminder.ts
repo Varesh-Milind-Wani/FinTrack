@@ -1,4 +1,5 @@
 import type { UserAccount } from "../types/finance";
+import { isFeatureEnabled } from "./storage";
 
 export interface ExpenseReminderSettings {
   enabled: boolean;
@@ -92,6 +93,7 @@ export const showExpenseWebNotification = async (
 };
 
 export const checkAndTriggerExpenseReminder = async (user: UserAccount): Promise<boolean> => {
+  if (!isFeatureEnabled(user.featureFlags, "notifications")) return false;
   if (!isWebNotificationSupported() || Notification.permission !== "granted") return false;
   const settings = getExpenseReminderSettings(user.id);
   if (!settings.enabled) return false;

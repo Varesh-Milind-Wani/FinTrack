@@ -1,8 +1,11 @@
-import { useMemo, useState } from "react";
-import { Banknote, Check, Pencil, Plus, RotateCcw, Search, Trash2, TriangleAlert, X } from "lucide-react";
+﻿import { Fragment, useMemo, useState } from "react";
+import { Banknote, Check, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw, Search, Trash2, TriangleAlert, X } from "lucide-react";
+import { useEffect } from "react";
 import type { LendRecord, UserAccount } from "../types/finance";
 import { formatCurrency } from "../utils/money";
 import { useAppDialog } from "../components/AppDialog";
+import RecordDataTools from "../components/RecordDataTools";
+import { mergeRecordsById } from "../utils/recordDataTransfer";
 
 interface Props {
   user: UserAccount;
@@ -10,6 +13,7 @@ interface Props {
 }
 
 type LendForm = {
+  direction: "lent" | "receivable";
   borrower: string;
   amount: string;
   date: string;
@@ -20,6 +24,7 @@ type LendForm = {
 const EMPTY_LENDS: LendRecord[] = [];
 const todayKey = () => new Date().toISOString().slice(0, 10);
 const blankForm = (): LendForm => ({
+  direction: "lent",
   borrower: "",
   amount: "",
   date: todayKey(),
@@ -37,18 +42,29 @@ const Lend = ({ user, onSave }: Props) => {
   const [form, setForm] = useState<LendForm>(blankForm);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "returned">("all");
+  const [directionFilter, setDirectionFilter] = useState<"all" | "lent" | "receivable">("all");
+  const pageSize = 20;
+  const [currentPage, setCurrentPage] = useState(1);
 
   const fmt = (value: number) => formatCurrency(value, user.currency);
+  const importLends = (incoming: LendRecord[]) => {
+    const existingIds = new Set(lends.map((entry) => entry.id));
+    onSave({ ...user, lends: mergeRecordsById(lends, incoming.map((entry) => ({ ...entry, direction: entry.direction ?? "lent" }))) });
+    return { imported: incoming.filter((entry) => !existingIds.has(entry.id)).length, updated: incoming.filter((entry) => existingIds.has(entry.id)).length };
+  };
 
   const summary = useMemo(() => {
     return lends.reduce(
       (totals, lend) => {
-        totals.total += lend.amount;
-        if (lend.status === "returned") totals.returned += lend.amount;
-        else totals.pending += lend.amount;
+        const direction = lend.direction ?? "lent";
+        if (direction === "lent") {
+          totals.lent += lend.amount;
+          if (lend.status === "pending") totals.outstanding += lend.amount;
+        } else if (lend.status === "pending") totals.receivable += lend.amount;
+        if (lend.status === "returned") totals.completed += lend.amount;
         return totals;
       },
-      { total: 0, pending: 0, returned: 0 },
+      { lent: 0, outstanding: 0, receivable: 0, completed: 0 },
     );
   }, [lends]);
 
@@ -57,13 +73,22 @@ const Lend = ({ user, onSave }: Props) => {
     [lends],
   );
 
-  const visibleLends = useMemo(() => {
+  const filteredLends = useMemo(() => {
     const query = search.trim().toLowerCase();
     return [...lends]
       .filter((lend) => statusFilter === "all" || lend.status === statusFilter)
+      .filter((lend) => directionFilter === "all" || (lend.direction ?? "lent") === directionFilter)
       .filter((lend) => !query || [lend.borrower, lend.note, lend.date, lend.dueDate ?? "", String(lend.amount)].join(" ").toLowerCase().includes(query))
       .sort((left, right) => right.date.localeCompare(left.date));
-  }, [lends, search, statusFilter]);
+  }, [lends, search, statusFilter, directionFilter]);
+  const pageCount = Math.max(1, Math.ceil(filteredLends.length / pageSize));
+  const visiblePage = Math.min(currentPage, pageCount);
+  const visibleLends = useMemo(() => {
+    const start = (visiblePage - 1) * pageSize;
+    return filteredLends.slice(start, start + pageSize);
+  }, [filteredLends, visiblePage]);
+
+  useEffect(() => setCurrentPage(1), [lends, search, statusFilter, directionFilter]);
 
   const openAdd = () => {
     setEditing(null);
@@ -74,6 +99,7 @@ const Lend = ({ user, onSave }: Props) => {
   const openEdit = (lend: LendRecord) => {
     setEditing(lend);
     setForm({
+      direction: lend.direction ?? "lent",
       borrower: lend.borrower,
       amount: String(lend.amount),
       date: lend.date.slice(0, 10),
@@ -87,6 +113,7 @@ const Lend = ({ user, onSave }: Props) => {
     const amount = Number(form.amount);
     if (!form.borrower.trim() || !Number.isFinite(amount) || amount <= 0 || !form.date) return;
     const base = {
+      direction: form.direction,
       borrower: form.borrower.trim(),
       amount,
       date: form.date,
@@ -124,6 +151,7 @@ const Lend = ({ user, onSave }: Props) => {
           <p>Track money you lend to people, and see what is still to come back.</p>
         </div>
         <div className="heading-actions">
+          <RecordDataTools recordType="lends" records={lends} noun="lend record" onImport={importLends} importLabel="Import lends" />
           <button type="button" className="primary-button" onClick={openAdd}>
             <Plus size={16} /> Add lend
           </button>
@@ -132,26 +160,26 @@ const Lend = ({ user, onSave }: Props) => {
 
       <div className="stats-grid-three expense-summary-grid lend-summary-grid" style={{ marginBottom: 24 }}>
         <div className="stat-card">
-          <div className="stat-card-top"><div className="stat-icon blue"><Banknote size={19} /></div><span>Total lent</span></div>
-          <div className="stat-value">{fmt(summary.total)}</div>
-          <div className="stat-trend neutral">All money given to people</div>
+          <div className="stat-card-top"><div className="stat-icon blue"><Banknote size={19} /></div><span>Money lent</span></div>
+          <div className="stat-value">{fmt(summary.lent)}</div>
+          <div className="stat-trend neutral">Total cash given out</div>
         </div>
         <div className="stat-card">
-          <div className="stat-card-top"><div className="stat-icon cost"><Banknote size={19} /></div><span>Not returned</span></div>
-          <div className="stat-value cost">{fmt(summary.pending)}</div>
+          <div className="stat-card-top"><div className="stat-icon cost"><Banknote size={19} /></div><span>Money yet to receive</span></div>
+          <div className="stat-value cost">{fmt(summary.receivable)}</div>
+          <div className="stat-trend neutral">Expected from others</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-card-top"><div className="stat-icon cost"><Banknote size={19} /></div><span>Still lent out</span></div>
+          <div className="stat-value cost">{fmt(summary.outstanding)}</div>
           <div className="stat-trend neutral">
             {overdueCount > 0 ? `${overdueCount} past the due date` : "Still open"}
           </div>
         </div>
         <div className="stat-card">
-          <div className="stat-card-top"><div className="stat-icon profit"><Check size={19} /></div><span>Returned</span></div>
-          <div className="stat-value positive">{fmt(summary.returned)}</div>
-          <div className="stat-trend neutral">Already paid back</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-card-top"><div className="stat-icon blue"><Banknote size={19} /></div><span>Records</span></div>
-          <div className="stat-value">{lends.length}</div>
-          <div className="stat-trend neutral">Lend entries saved</div>
+          <div className="stat-card-top"><div className="stat-icon profit"><Check size={19} /></div><span>Completed</span></div>
+          <div className="stat-value positive">{fmt(summary.completed)}</div>
+          <div className="stat-trend neutral">Returned or received</div>
         </div>
       </div>
 
@@ -178,6 +206,9 @@ const Lend = ({ user, onSave }: Props) => {
               </button>
             ))}
           </div>
+          <div className="lend-status-filter" role="group" aria-label="Filter by money type">
+            {(["all", "lent", "receivable"] as const).map((value) => <button key={value} type="button" className={directionFilter === value ? "active" : ""} onClick={() => setDirectionFilter(value)}>{value === "all" ? "Both types" : value === "lent" ? "Money lent" : "Yet to receive"}</button>)}
+          </div>
         </div>
 
         {visibleLends.length === 0 ? (
@@ -188,46 +219,69 @@ const Lend = ({ user, onSave }: Props) => {
             {!lends.length && <button type="button" className="secondary-button" onClick={openAdd}><Plus size={15} /> Add lend</button>}
           </div>
         ) : (
-          <div className="lend-list">
+          <>
+          <div className="enterprise-table-wrapper lend-table-wrapper lend-desktop-table">
+            <table className="enterprise-table transaction-list-table lend-record-table">
+              <thead><tr><th>Person</th><th>Type</th><th>Date</th><th>Due</th><th className="numeric-cell">Amount</th><th>Status</th><th className="action-column">Actions</th></tr></thead>
+              <tbody>
+                {visibleLends.map((lend) => {
+                  const overdue = lend.status === "pending" && Boolean(lend.dueDate) && lend.dueDate!.slice(0, 10) < todayKey();
+                  return <Fragment key={lend.id}>
+                    <tr>
+                      <td className="lend-person-cell"><strong>{lend.borrower}</strong>{lend.note && <small>{lend.note}</small>}</td>
+                      <td>{lend.direction === "receivable" ? "Yet to receive" : "Money lent"}</td>
+                      <td>{dateLabel(lend.date)}</td>
+                      <td>{dateLabel(lend.dueDate)}</td>
+                      <td className="numeric-cell lend-row-amount">{fmt(lend.amount)}</td>
+                      <td><span className={`lend-badge ${lend.status}${overdue ? " overdue" : ""}`}>{overdue ? <><TriangleAlert size={12} /> Overdue</> : lend.status === "returned" ? (lend.direction === "receivable" ? "Received" : "Returned") : (lend.direction === "receivable" ? "Yet to receive" : "Pending")}</span></td>
+                      <td className="action-column"><div className="table-actions">
+                        <button type="button" className="secondary-button lend-return-button" onClick={() => toggleReturned(lend)} title={lend.status === "returned" ? "Reopen lend" : lend.direction === "receivable" ? "Mark received" : "Mark returned"} aria-label={lend.status === "returned" ? `Reopen lend for ${lend.borrower}` : lend.direction === "receivable" ? `Mark ${lend.borrower} received` : `Mark ${lend.borrower} returned`}>{lend.status === "returned" ? <RotateCcw size={14} /> : <Check size={14} />}{lend.status === "returned" ? "Reopen" : lend.direction === "receivable" ? "Mark received" : "Mark returned"}</button>
+                        <button type="button" className="table-btn-icon edit" onClick={() => openEdit(lend)} title="Edit lend" aria-label={`Edit ${lend.borrower}`}><Pencil size={15} /></button>
+                        <button type="button" className="table-btn-icon delete" onClick={() => void remove(lend)} title="Delete lend" aria-label={`Delete ${lend.borrower}`}><Trash2 size={15} /></button>
+                      </div></td>
+                    </tr>
+                  </Fragment>;
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="lend-mobile-list" aria-label="Lend records">
             {visibleLends.map((lend) => {
               const overdue = lend.status === "pending" && Boolean(lend.dueDate) && lend.dueDate!.slice(0, 10) < todayKey();
-              return (
-                <article key={lend.id} className={`lend-row ${lend.status}`}>
-                  <div className="lend-row-person">
-                    <strong>{lend.borrower}</strong>
-                    <span className="lend-row-note">{lend.note || "No note added"}</span>
+              const statusLabel = overdue ? "Overdue" : lend.status === "returned" ? (lend.direction === "receivable" ? "Received" : "Returned") : (lend.direction === "receivable" ? "Yet to receive" : "Pending");
+              return <article className="lend-mobile-card" key={lend.id}>
+                <div className="lend-mobile-card-heading">
+                  <div className="lend-mobile-person"><strong>{lend.borrower}</strong>{lend.note && <p>{lend.note}</p>}</div>
+                  <strong className="lend-mobile-amount">{fmt(lend.amount)}</strong>
+                </div>
+                <div className="lend-mobile-details">
+                  <div><span>Type</span><strong>{lend.direction === "receivable" ? "Yet to receive" : "Money lent"}</strong></div>
+                  <div><span>Date</span><strong>{dateLabel(lend.date)}</strong></div>
+                  {lend.dueDate && <div><span>Due</span><strong>{dateLabel(lend.dueDate)}</strong></div>}
+                </div>
+                <div className="lend-mobile-card-footer">
+                  <span className={`lend-badge ${lend.status}${overdue ? " overdue" : ""}`}>{statusLabel}</span>
+                  <div className="lend-mobile-actions">
+                    <button type="button" className="secondary-button lend-return-button" onClick={() => toggleReturned(lend)} aria-label={lend.status === "returned" ? `Reopen lend for ${lend.borrower}` : lend.direction === "receivable" ? `Mark ${lend.borrower} received` : `Mark ${lend.borrower} returned`}>{lend.status === "returned" ? <RotateCcw size={14} /> : <Check size={14} />}{lend.status === "returned" ? "Reopen" : lend.direction === "receivable" ? "Mark received" : "Mark returned"}</button>
+                    <button type="button" className="table-btn-icon edit" onClick={() => openEdit(lend)} title="Edit lend" aria-label={`Edit ${lend.borrower}`}><Pencil size={15} /></button>
+                    <button type="button" className="table-btn-icon delete" onClick={() => void remove(lend)} title="Delete lend" aria-label={`Delete ${lend.borrower}`}><Trash2 size={15} /></button>
                   </div>
-                  <div className="lend-row-dates">
-                    <span><em>Lent</em> {dateLabel(lend.date)}</span>
-                    <span><em>Due</em> {dateLabel(lend.dueDate)}</span>
-                  </div>
-                  <div className="lend-row-side">
-                    <strong className="lend-row-amount">{fmt(lend.amount)}</strong>
-                    <span className={`lend-badge ${lend.status}${overdue ? " overdue" : ""}`}>
-                      {overdue ? <><TriangleAlert size={12} /> Overdue</> : lend.status === "returned" ? "Returned" : "Pending"}
-                    </span>
-                  </div>
-                  <div className="lend-row-actions">
-                    <button
-                      type="button"
-                      className="edit-button"
-                      onClick={() => toggleReturned(lend)}
-                      title={lend.status === "returned" ? "Mark as pending" : "Mark as returned"}
-                      aria-label={lend.status === "returned" ? "Mark as pending" : "Mark as returned"}
-                    >
-                      {lend.status === "returned" ? <RotateCcw size={15} /> : <Check size={15} />}
-                    </button>
-                    <button type="button" className="edit-button" onClick={() => openEdit(lend)} title="Edit lend" aria-label="Edit lend">
-                      <Pencil size={15} />
-                    </button>
-                    <button type="button" className="delete-button" onClick={() => void remove(lend)} title="Delete lend" aria-label="Delete lend">
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </article>
-              );
+                </div>
+              </article>;
             })}
           </div>
+          {filteredLends.length > pageSize && <div className="enterprise-table-footer">
+            <div className="footer-stats">
+              <span>Showing <strong>{(visiblePage - 1) * pageSize + 1}–{Math.min(visiblePage * pageSize, filteredLends.length)}</strong> of <strong>{filteredLends.length}</strong> filtered records ({lends.length} total)</span>
+              <span className="page-size-label">{pageSize} per page</span>
+            </div>
+            <nav className="transaction-pagination" aria-label="Lend record pages">
+              <button type="button" className="pagination-button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={visiblePage <= 1} aria-label="Previous page"><ChevronLeft size={15} /> Previous</button>
+              <span>Page <strong>{visiblePage}</strong> of <strong>{pageCount}</strong></span>
+              <button type="button" className="pagination-button" onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))} disabled={visiblePage >= pageCount} aria-label="Next page">Next <ChevronRight size={15} /></button>
+            </nav>
+          </div>}
+          </>
         )}
       </section>
 
@@ -245,6 +299,13 @@ const Lend = ({ user, onSave }: Props) => {
             </div>
             <div className="modal-body">
               <div className="form-grid">
+                <label>
+                  Money type
+                  <select value={form.direction} onChange={(event) => setForm({ ...form, direction: event.target.value as LendForm["direction"] })}>
+                    <option value="lent">Money lent</option>
+                    <option value="receivable">Money yet to receive</option>
+                  </select>
+                </label>
                 <label>
                   Person
                   <input
@@ -303,3 +364,5 @@ const Lend = ({ user, onSave }: Props) => {
 };
 
 export default Lend;
+
+

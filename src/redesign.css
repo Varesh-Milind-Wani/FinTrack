@@ -72,28 +72,7 @@ body {
   background: transparent !important;
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(139, 92, 246, 0.32) transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(34, 211, 238, 0.32), rgba(139, 92, 246, 0.32));
-  border-radius: 999px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(34, 211, 238, 0.56), rgba(139, 92, 246, 0.56));
-}
+/* Scrollbars use the browser defaults. */
 
 /* ── 3. Frosted Midnight Sidebar ─────────────────────────────────────────── */
 .sidebar {

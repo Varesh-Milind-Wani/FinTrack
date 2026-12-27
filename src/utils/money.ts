@@ -1,7 +1,20 @@
-import type { ExchangeRateSnapshot } from "../services/exchangeRates";
+﻿import type { ExchangeRateSnapshot } from "../services/exchangeRates";
 
 let displayCurrency: string | null = null;
 let exchangeRates: ExchangeRateSnapshot | null = null;
+
+/** Round a monetary value to the currency precision used by the ledger (cents). */
+export const roundMoney = (value: number) => Number.isFinite(value) ? Math.round((value + Number.EPSILON) * 100) / 100 : 0;
+
+/** Sum ledger values in integer cents to avoid binary floating-point drift. */
+export const sumMoney = (values: Iterable<number>) => {
+  let cents = 0;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    cents += Math.round((value + Number.EPSILON) * 100);
+  }
+  return cents / 100;
+};
 
 export const setCurrencyDisplay = (currency: string, snapshot: ExchangeRateSnapshot | null) => {
   displayCurrency = currency;

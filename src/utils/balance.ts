@@ -1,4 +1,5 @@
-import type { UserAccount } from '../types/finance';
+﻿import type { Expense, IncomeEntry, LendRecord, UserAccount } from '../types/finance';
+import { roundMoney, sumMoney } from './money.ts';
 
 /**
  * Total current value of all investments.
@@ -24,35 +25,38 @@ export const getInvestmentProceeds = (user: UserAccount): number => {
 };
 
 export const getExpenseTotal = (user: UserAccount): number => {
-  if (!user.expenseTrackingEnabled) return 0;
-  return (user.expenses ?? []).reduce((sum, expense) => sum + expense.amount, 0);
+  // Personal expenses are a core ledger and always affect available cash.
+  return sumMoney((user.expenses ?? []).map((expense) => expense.amount));
 };
 
-/**
- * Money lent to people that has not been received back yet.
- * This amount is not available to spend, so it is removed from the balance.
- * It comes back as soon as the lend is marked as returned.
- */
-export const getOutstandingLending = (user: UserAccount): number => {
-  return (user.lendings ?? [])
-    .filter((entry) => entry.status !== "returned" && Number.isFinite(entry.amount) && entry.amount > 0)
-    .reduce((sum, entry) => sum + entry.amount, 0);
-};
+/** Cash already lent out remains unavailable until it is marked returned. */
+export const getOutstandingLentTotal = (user: UserAccount): number =>
+  sumMoney((user.lends ?? [])
+    .filter((lend) => (lend.direction ?? "lent") === "lent" && lend.status === "pending")
+    .map((lend) => lend.amount));
+
+/** Completed receivables add cash when they are marked received. */
+export const getReceivedReceivableTotal = (user: UserAccount): number =>
+  sumMoney((user.lends ?? [])
+    .filter((lend) => lend.direction === "receivable" && lend.status === "returned")
+    .map((lend) => lend.amount));
+
+/** Cash flow balance from the personal finance ledgers, independent of trading balance. */
+export const calculatePersonalFinanceBalance = (incomes: IncomeEntry[], expenses: Expense[], lends: LendRecord[]): number => roundMoney(
+  sumMoney(incomes.map((entry) => entry.amount))
+  - sumMoney(expenses.map((entry) => entry.amount))
+  - sumMoney(lends.filter((lend) => (lend.direction ?? 'lent') === 'lent' && lend.status === 'pending').map((lend) => lend.amount))
+  + sumMoney(lends.filter((lend) => lend.direction === 'receivable' && lend.status === 'returned').map((lend) => lend.amount)),
+);
 
 /**
  * Calculate current trading balance from net transaction amounts plus any
  * manual rebalance saved in Settings.
  */
 export const calculateCurrentBalance = (user: UserAccount): number => {
-  const { totalProfit, totalLoss } = user.transactions.reduce((totals, transaction) => {
-    if (transaction.type === "profit") totals.totalProfit += transaction.amount;
-    else if (transaction.type === "loss") totals.totalLoss += transaction.amount;
-    return totals;
-  }, { totalProfit: 0, totalLoss: 0 });
-
-  // Money lent out is subtracted once, in getAuthoritativeBalance, so a
-  // saved or calculated base balance is never reduced twice.
-  return user.startingBalance + totalProfit - totalLoss - getExpenseTotal(user) + (user.balanceAdjustment ?? 0);
+  const totalProfit = sumMoney(user.transactions.filter((transaction) => transaction.type === "profit").map((transaction) => transaction.amount));
+  const totalLoss = sumMoney(user.transactions.filter((transaction) => transaction.type === "loss").map((transaction) => transaction.amount));
+  return sumMoney([user.startingBalance, totalProfit, -totalLoss, -getExpenseTotal(user), -getOutstandingLentTotal(user), getReceivedReceivableTotal(user), user.balanceAdjustment ?? 0]);
 };
 
 /**
@@ -71,27 +75,23 @@ export const getAuthoritativeBalance = (user: UserAccount): number => {
       ? user.currentBalance
       : calculateCurrentBalance(user);
 
-  // Add investment total if toggle is ON, then remove money that is still
-  // with people it was lent to. Returned lends are back in the balance.
-  return tradingBalance + getInvestmentTotal(user) - getOutstandingLending(user);
+  // Add investment total if toggle is ON
+  return tradingBalance + getInvestmentTotal(user);
 };
 
 /**
  * Calculate comprehensive balance statistics used by Dashboard and other pages.
  */
 export const calculateBalanceStats = (user: UserAccount) => {
-  const { totalProfit, totalLoss } = user.transactions.reduce((totals, transaction) => {
-    if (transaction.type === "profit") totals.totalProfit += transaction.amount;
-    else if (transaction.type === "loss") totals.totalLoss += transaction.amount;
-    return totals;
-  }, { totalProfit: 0, totalLoss: 0 });
+  const totalProfit = sumMoney(user.transactions.filter((transaction) => transaction.type === "profit").map((transaction) => transaction.amount));
+  const totalLoss = sumMoney(user.transactions.filter((transaction) => transaction.type === "loss").map((transaction) => transaction.amount));
 
   const investmentTotal = getInvestmentTotal(user);
   const hasManualBalance = user.currentBalance != null && user.currentBalance >= 0;
-  const currentBalance = (hasManualBalance
+  const currentBalance = roundMoney((hasManualBalance
     ? (user.currentBalance ?? 0)
-    : user.startingBalance + totalProfit - totalLoss - getExpenseTotal(user) + (user.balanceAdjustment ?? 0)) + investmentTotal - getOutstandingLending(user);
-  const netPerformance = currentBalance - user.startingBalance;
+    : calculateCurrentBalance(user)) + investmentTotal);
+  const netPerformance = roundMoney(currentBalance - user.startingBalance);
 
   return {
     totalProfit,

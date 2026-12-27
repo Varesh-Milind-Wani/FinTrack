@@ -49,6 +49,7 @@ export const exportApplicationBackupExcel = () => {
     ["Expenses", validated.recordCounts.expenses],
     ["Income entries", validated.recordCounts.incomes],
     ["Withdrawals", validated.recordCounts.withdrawals],
+    ["Lend records", validated.recordCounts.lends],
     ["Cost schedules", costSchedules],
     ["Complete app storage keys", storageKeys],
     ["Restore instructions", `Import this workbook in FinTrack Settings. The “${STORAGE_SHEET}” sheet stores the complete, exact application backup, including all accounts, records, preferences, and saved views.`],
@@ -68,6 +69,7 @@ export const exportApplicationBackupExcel = () => {
     "Expenses": user.expenses?.length ?? 0,
     "Income Entries": user.incomes?.length ?? 0,
     "Withdrawals": user.withdrawals?.length ?? 0,
+    "Lend Records": user.lends?.length ?? 0,
   }));
   addJsonSheet(workbook, "Accounts", accountRows);
   addJsonSheet(workbook, "Trades", workbookRowsForRecords(validated.users, "transactions"));
@@ -75,6 +77,7 @@ export const exportApplicationBackupExcel = () => {
   addJsonSheet(workbook, "Expenses", workbookRowsForRecords(validated.users, "expenses"));
   addJsonSheet(workbook, "Income", workbookRowsForRecords(validated.users, "incomes"));
   addJsonSheet(workbook, "Withdrawals", workbookRowsForRecords(validated.users, "withdrawals"));
+  addJsonSheet(workbook, "Lend", workbookRowsForRecords(validated.users, "lends"));
   addJsonSheet(workbook, "Cost Schedules", workbookRowsForRecords(validated.users, "defaultCostSchedules"));
 
   const accountSettings = validated.users.flatMap((user) => Object.entries(user)

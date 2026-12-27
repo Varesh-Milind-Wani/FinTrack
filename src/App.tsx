@@ -1,5 +1,5 @@
-import { Banknote, BarChart3, Bell, BellRing, CircleDollarSign, CreditCard, LayoutDashboard, Menu, Plus, ReceiptText, X } from "lucide-react";
-import { lazy, Suspense, useState, useEffect } from "react";
+import { Banknote, Bell, BellRing, CircleDollarSign, LayoutDashboard, Menu, Plus, ReceiptText, X } from "lucide-react";
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 
 import Sidebar from "./components/Sidebar";
 import AddTransactionModal from "./components/AddTransactionModal";
@@ -46,6 +46,7 @@ import { mergeRecordsById } from "./utils/recordDataTransfer";
 import { fetchLatestExchangeRates, readCachedExchangeRates } from "./services/exchangeRates";
 
 import type {
+  Expense,
   FeatureFlags,
   Investment,
   Transaction,
@@ -63,9 +64,9 @@ type AppPage =
   | "notifications"
   | "withdrawals"
   | "income"
-  | "lend"
   | "settings"
   | "chat"
+  | "money-chat"
   | "ai-analysis"
   | "investment"
   | "expenses"
@@ -109,9 +110,24 @@ const DisabledFeaturePage = ({ name, onGoHome }: { name: string; onGoHome: () =>
   </div>
 );
 
+const QuickExpenseDialog = ({ currency, onClose, onSave }: { currency: string; onClose: () => void; onSave: (expense: Expense) => void }) => {
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState("Other");
+  const [date, setDate] = useState(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; });
+  const [note, setNote] = useState("");
+  const save = () => {
+    const value = Number(amount);
+    if (!name.trim() || !Number.isFinite(value) || value <= 0) return;
+    onSave({ id: crypto.randomUUID(), name: name.trim(), category, categories: [category], amount: value, date, note: note.trim() });
+  };
+  return <div className="modal-overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><div className="transaction-modal expense-modal" role="dialog" aria-modal="true" aria-labelledby="quick-expense-title"><div className="modal-header"><div><span className="eyebrow">PERSONAL FINANCE</span><h2 id="quick-expense-title">Add expense</h2></div><button type="button" className="close-button" onClick={onClose} aria-label="Close"><X size={18} /></button></div><div className="modal-body"><div className="form-grid"><label>Expense<input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Groceries" /></label><label>Amount ({currency})<input type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" /></label><label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}>{["Food", "Bills", "Transport", "Shopping", "Health", "Other"].map((item) => <option key={item}>{item}</option>)}</select></label><label>Date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label></div><label className="expense-note">Note<textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional note" /></label></div><div className="modal-footer"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button type="button" className="primary-button" onClick={save} disabled={!name.trim() || !amount || Number(amount) <= 0}>Save expense</button></div></div></div>;
+};
+
 /** Maps each page key to the FeatureFlags key that guards it. */
 const PAGE_FEATURE_MAP: Partial<Record<AppPage, keyof FeatureFlags>> = {
   income: "income",
+  lend: "lend",
   expenses: "expenses",
   transactions: "transactions",
   "trade-signal": "tradeSignal",
@@ -125,9 +141,15 @@ const PAGE_FEATURE_MAP: Partial<Record<AppPage, keyof FeatureFlags>> = {
   "rebalance-planner": "rebalancePlanner",
   "ai-analysis": "aiAnalysis",
   chat: "chat",
+  "money-chat": "moneyChat",
   "scenario-lab": "scenarioLab",
   notifications: "notifications",
 };
+
+const TRANSACTION_DEPENDENT_PAGES: AppPage[] = [
+  "trade-signal", "analytics", "profitloss", "withdrawals", "reports", "weekly-analysis",
+  "investment", "diversification-analysis", "rebalance-planner", "chat", "ai-analysis", "scenario-lab", "notifications",
+];
 
 /** Human-readable labels for disabled-feature screen. */
 const PAGE_LABELS: Partial<Record<AppPage, string>> = {
@@ -145,6 +167,7 @@ const PAGE_LABELS: Partial<Record<AppPage, string>> = {
   "rebalance-planner": "Rebalancing Planner",
   "ai-analysis": "AI Analysis",
   chat: "Chat Assistant",
+  "money-chat": "Money Chat",
   "scenario-lab": "Scenario Lab",
   notifications: "Notifications",
 };
@@ -161,9 +184,9 @@ const PAGE_TITLES: Record<AppPage, string> = {
   notifications: "Notifications",
   withdrawals: "Withdrawals",
   income: "Income",
-  lend: "Lend",
   settings: "Settings",
   chat: "Chat Assistant",
+  "money-chat": "Money Chat",
   "ai-analysis": "AI Analysis",
   investment: "Investment",
   expenses: "Expenses",
@@ -185,9 +208,9 @@ const APP_PAGES: AppPage[] = [
   "notifications",
   "withdrawals",
   "income",
-  "lend",
   "settings",
   "chat",
+  "money-chat",
   "ai-analysis",
   "investment",
   "expenses",
@@ -263,9 +286,49 @@ const App = () => {
     const currentUser = getCurrentUser();
     return currentUser ? getSavedPage(currentUser.id) : (getPageFromHash() ?? "dashboard");
   });
+  const [isPageTransitioning, setIsPageTransitioning] = useState(false);
+  const pageTransitionTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (pageTransitionTimer.current !== null) window.clearTimeout(pageTransitionTimer.current);
+  }, []);
+
+  const resetPageScroll = () => {
+    const targets = [
+      document.scrollingElement,
+      document.documentElement,
+      document.body,
+      ...document.querySelectorAll<HTMLElement>("body *"),
+    ].filter((element): element is HTMLElement => element instanceof HTMLElement);
+    targets.forEach((element) => {
+      const overflowY = window.getComputedStyle(element).overflowY;
+      if (element === document.documentElement || element === document.body || element === document.scrollingElement ||
+          element.matches(".main-area, .app-content-shell, .app-layout") || overflowY === "auto" || overflowY === "scroll") {
+        element.scrollTop = 0;
+        element.scrollLeft = 0;
+      }
+    });
+    window.scrollTo(0, 0);
+  };
+
+  useLayoutEffect(() => {
+    let secondFrame = 0;
+    resetPageScroll();
+    const firstFrame = window.requestAnimationFrame(() => {
+      resetPageScroll();
+      secondFrame = window.requestAnimationFrame(resetPageScroll);
+    });
+    const settleTimer = window.setTimeout(resetPageScroll, 90);
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+      window.clearTimeout(settleTimer);
+    };
+  }, [activePage]);
 
   const [modalOpen, setModalOpen] =
     useState(false);
+  const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] =
     useState<Transaction | null>(null);
 
@@ -297,6 +360,10 @@ const App = () => {
       setUnreadNotificationCount(0);
       return;
     }
+    if (!isFeatureEnabled(user.featureFlags, "notifications")) {
+      setUnreadNotificationCount(0);
+      return;
+    }
     const refreshUnreadCount = () => setUnreadNotificationCount(getUnreadWeekdayNotificationCount(user.id));
     refreshUnreadCount();
     window.addEventListener("fintrack-weekday-notification-history", refreshUnreadCount);
@@ -307,7 +374,7 @@ const App = () => {
       window.removeEventListener("fintrack-weekday-notification-read", refreshUnreadCount);
       window.removeEventListener("storage", refreshUnreadCount);
     };
-  }, [user?.id]);
+  }, [user?.id, user?.featureFlags?.notifications]);
 
   const openNotifications = () => {
     if (user) markWeekdayNotificationsRead(user.id);
@@ -320,7 +387,7 @@ const App = () => {
   };
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !isFeatureEnabled(user.featureFlags, "notifications")) {
       setWeekdayToast(null);
       return;
     }
@@ -603,7 +670,15 @@ const App = () => {
   const handlePageChange = (
     page: AppPage
   ) => {
-    setActivePage(page);
+    if (page !== activePage) {
+      if (pageTransitionTimer.current !== null) window.clearTimeout(pageTransitionTimer.current);
+      setIsPageTransitioning(true);
+      setActivePage(page);
+      pageTransitionTimer.current = window.setTimeout(() => {
+        setIsPageTransitioning(false);
+        pageTransitionTimer.current = null;
+      }, 1000);
+    }
     try {
       localStorage.setItem(`fintrack_active_page_${user.id}`, page);
     } catch {
@@ -612,26 +687,31 @@ const App = () => {
     setMobileMenuOpen(false);
   };
 
-  const flags: FeatureFlags = { ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) };
+  const flags: FeatureFlags = {
+    ...defaultFeatureFlags(),
+    ...(user.featureFlags ?? {}),
+    income: true,
+    expenses: true,
+    moneyChat: true,
+    lend: true,
+  };
 
   /** Returns true if the current page is accessible given the current flags. */
   const isPageEnabled = (page: AppPage): boolean => {
+    if (TRANSACTION_DEPENDENT_PAGES.includes(page) && !isFeatureEnabled(flags, "transactions")) return false;
     const flagKey = PAGE_FEATURE_MAP[page];
     if (!flagKey) return true; // core pages always accessible
     return isFeatureEnabled(flags, flagKey);
   };
 
-  /** Bottom bar tabs: only modules that are switched ON, max three. */
+  /** Core mobile navigation: Home, Income, Add expense, Expenses, and Lend. */
   const mobileTabs = [
-    ...(isPageEnabled("transactions") ? [{ page: "transactions" as AppPage, label: "Trades", icon: CreditCard }] : []),
-    ...(isPageEnabled("income") ? [{ page: "income" as AppPage, label: "Income", icon: CircleDollarSign }] : []),
-    ...(isPageEnabled("expenses") ? [{ page: "expenses" as AppPage, label: "Expenses", icon: ReceiptText }] : []),
+    { page: "income" as AppPage, label: "Income", icon: CircleDollarSign },
+    { page: "expenses" as AppPage, label: "Expenses", icon: ReceiptText },
     { page: "lend" as AppPage, label: "Lend", icon: Banknote },
-    ...(isPageEnabled("analytics") ? [{ page: "analytics" as AppPage, label: "Insights", icon: BarChart3 }] : []),
-  ].slice(0, 3);
-  const showMobileAdd = isPageEnabled("transactions");
-  const mobileTabsBeforeAdd = showMobileAdd ? Math.ceil(mobileTabs.length / 2) : mobileTabs.length;
-  const mobileTabColumns = 2 + mobileTabs.length + (showMobileAdd ? 1 : 0);
+  ];
+  const mobileTabsBeforeAdd = 1;
+  const mobileTabColumns = 5;
 
   const todayLabel = new Date().toLocaleDateString("en-GB", {
     weekday: "short",
@@ -642,6 +722,14 @@ const App = () => {
   const openNewTransaction = () => {
     setEditingTransaction(null);
     setModalOpen(true);
+  };
+
+  const saveQuickExpense = (expense: Expense) => {
+    const updated = { ...user, expenses: [expense, ...(user.expenses ?? [])] };
+    const balanced = { ...updated, currentBalance: calculateCurrentBalance(updated) };
+    updateUser(balanced);
+    setUser(balanced);
+    setQuickExpenseOpen(false);
   };
 
   return (
@@ -683,7 +771,7 @@ const App = () => {
         />
       )}
 
-      <div className="app-content-shell">
+      <div className="app-content-shell" inert={isPageTransitioning}>
         <header className="ft-topbar">
           <div className="ft-topbar-left">
             <button
@@ -698,7 +786,7 @@ const App = () => {
 
             <button
               type="button"
-              className="ft-topbar-brand"
+              className={`ft-topbar-brand ${activePage === "lend" ? "is-lend-page" : ""}`}
               onClick={() => handlePageChange("dashboard")}
               aria-label="FinTrack dashboard"
             >
@@ -716,7 +804,7 @@ const App = () => {
           <div className="ft-topbar-right">
             <span className="ft-topbar-date">{todayLabel}</span>
 
-            <button
+            {isPageEnabled("notifications") && <button
               type="button"
               className="ft-icon-button"
               onClick={openNotifications}
@@ -728,7 +816,7 @@ const App = () => {
                   {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
                 </span>
               )}
-            </button>
+            </button>}
 
             {isPageEnabled("transactions") && (
               <button type="button" className="primary-button ft-topbar-add" onClick={openNewTransaction}>
@@ -751,7 +839,7 @@ const App = () => {
 
       <main className="main-area">
 
-        <Suspense fallback={<AppLoader />}>
+        <Suspense fallback={null}>
         {activePage === "dashboard" ? (
           <Dashboard
             user={user}
@@ -850,11 +938,18 @@ const App = () => {
         ) : activePage === "chat" ? (
           isPageEnabled("chat") ? (
             <Chat
+              key="trade-chat"
               onAddTransaction={handleSaveTransaction}
               user={user}
             />
           ) : (
             <DisabledFeaturePage name={PAGE_LABELS["chat"]!} onGoHome={() => handlePageChange("settings")} />
+          )
+        ) : activePage === "money-chat" ? (
+          isPageEnabled("money-chat") ? (
+            <Chat key="money-chat" user={user} mode="money" onSaveUser={(updatedUser) => { const balancedUser = { ...updatedUser, currentBalance: calculateCurrentBalance(updatedUser) }; updateUser(balancedUser); setUser(balancedUser); }} />
+          ) : (
+            <DisabledFeaturePage name={PAGE_LABELS["money-chat"]!} onGoHome={() => handlePageChange("settings")} />
           )
         ) : activePage === "ai-analysis" ? (
           isPageEnabled("ai-analysis") ? (
@@ -876,7 +971,7 @@ const App = () => {
           )
         ) : activePage === "expenses" ? (
           isPageEnabled("expenses") ? (
-            <Expenses user={user} onSave={(updatedUser) => { updateUser(updatedUser); setUser(updatedUser); }} />
+            <Expenses user={user} onSave={(updatedUser) => { const balancedUser = { ...updatedUser, currentBalance: calculateCurrentBalance(updatedUser) }; updateUser(balancedUser); setUser(balancedUser); }} />
           ) : (
             <DisabledFeaturePage name={PAGE_LABELS["expenses"]!} onGoHome={() => handlePageChange("settings")} />
           )
@@ -884,8 +979,9 @@ const App = () => {
           <Lend
             user={user}
             onSave={(updatedUser) => {
-              updateUser(updatedUser);
-              setUser(updatedUser);
+              const balancedUser = { ...updatedUser, currentBalance: calculateCurrentBalance(updatedUser) };
+              updateUser(balancedUser);
+              setUser(balancedUser);
             }}
           />
         ) : activePage === "income" ? (
@@ -925,25 +1021,35 @@ const App = () => {
 
       </main>
 
-      </div>
-
         <footer className="app-footer">
           <div className="app-footer-main">
             <div className="app-footer-branding">
               <span className="app-footer-mark"><CircleDollarSign size={21} /></span>
               <div>
                 <strong>FinTrack</strong>
-                <span>Trade, investment, and expense tracking in one place.</span>
+                <span>Keep your income, spending, lending, and trading records in one place.</span>
               </div>
             </div>
+            <nav className="app-footer-links" aria-label="Footer navigation">
+              <details open><summary>Personal finance</summary><button type="button" onClick={() => handlePageChange("income")}>Income</button><button type="button" onClick={() => handlePageChange("expenses")}>Expenses</button><button type="button" onClick={() => handlePageChange("lend")}>Lend</button></details>
+              <details open><summary>Workspace</summary><button type="button" onClick={() => handlePageChange("dashboard")}>Dashboard</button><button type="button" onClick={() => handlePageChange("money-chat")}>Money Chat</button><button type="button" onClick={() => handlePageChange("settings")}>Settings and backups</button></details>
+              <details open><summary>Your data</summary><p>Records are saved with your FinTrack account on this device.</p><button type="button" onClick={() => handlePageChange("settings")}>Manage account data</button></details>
+            </nav>
           </div>
-          <div className="app-footer-bottom">
-            <span className="app-footer-copy">&copy; {new Date().getFullYear()} FinTrack. All rights reserved.</span>
-          </div>
+          <div className="app-footer-bottom"><span className="app-footer-copy">© {new Date().getFullYear()} FinTrack. All rights reserved.</span><span className="app-footer-local-note">Income · Expenses · Lend · Trading</span></div>
         </footer>
+      </div>
+
+      {isPageTransitioning && <div className="page-transition-overlay" role="status" aria-live="polite" aria-label={`Opening ${PAGE_TITLES[activePage]}`}>
+        <div className="page-transition-card">
+          <span className="page-transition-visual" aria-hidden="true"><CircleDollarSign size={20} /></span>
+          <span className="page-transition-copy"><strong>Loading {PAGE_TITLES[activePage]}</strong><small>Preparing your workspace</small></span>
+        </div>
+      </div>}
 
       <nav
         className="ft-tabbar"
+        inert={isPageTransitioning}
         aria-label="Mobile navigation"
         style={{
           gridTemplateColumns: `repeat(${mobileTabColumns}, minmax(0, 1fr))`,
@@ -975,16 +1081,10 @@ const App = () => {
           );
         })}
 
-        {isPageEnabled("transactions") && (
-          <button
-            type="button"
-            className="ft-tab ft-tab-add"
-            onClick={openNewTransaction}
-            aria-label="Add transaction"
-          >
-            <span className="ft-tab-add-circle"><Plus size={24} /></span>
-          </button>
-        )}
+        <button type="button" className={activePage === "money-chat" ? "ft-tab ft-tab-add active" : "ft-tab ft-tab-add"} onClick={() => handlePageChange("money-chat")} aria-label="Open Money Chat" aria-current={activePage === "money-chat" ? "page" : undefined}>
+          <span className="ft-tab-add-circle"><Plus size={23} /></span>
+          <span className="ft-tab-add-label">Chat</span>
+        </button>
 
         {mobileTabs.slice(mobileTabsBeforeAdd).map((tab) => {
           const Icon = tab.icon;
@@ -1002,14 +1102,6 @@ const App = () => {
           );
         })}
 
-        <button
-          type="button"
-          className={mobileMenuOpen ? "ft-tab active" : "ft-tab"}
-          onClick={() => setMobileMenuOpen(true)}
-        >
-          <Menu size={20} />
-          <span>More</span>
-        </button>
       </nav>
 
       {modalOpen && (
@@ -1029,8 +1121,13 @@ const App = () => {
         />
       )}
 
+      {quickExpenseOpen && <QuickExpenseDialog currency={user.currency} onClose={() => setQuickExpenseOpen(false)} onSave={saveQuickExpense} />}
+
     </div>
   );
 };
 
 export default App;
+
+
+

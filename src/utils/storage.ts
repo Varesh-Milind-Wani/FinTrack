@@ -1,4 +1,4 @@
-import type { Transaction, UserAccount, FeatureFlags } from "../types/finance";
+﻿import type { Transaction, UserAccount, FeatureFlags } from "../types/finance";
 
 /**
  * Real-data modules (Income, Expenses) start ON so a new account is usable.
@@ -19,6 +19,8 @@ export const defaultFeatureFlags = (): FeatureFlags => ({
   rebalancePlanner: false,
   aiAnalysis: false,
   chat: true,
+  moneyChat: true,
+  lend: true,
   scenarioLab: false,
   notifications: false,
 });
@@ -107,7 +109,7 @@ const normalizeUser = (user: UserAccount): UserAccount => ({
     const lends = Array.isArray(user.lends)
       ? user.lends.filter(
           (lend) => Boolean(lend) && typeof lend.id === "string" && Number.isFinite(lend.amount)
-        )
+        ).map((lend) => ({ ...lend, direction: lend.direction === "receivable" ? "receivable" as const : "lent" as const }))
       : [];
     const lockedMonths = Array.isArray(user.lockedMonths)
       ? [...new Set(user.lockedMonths.filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)))]
@@ -133,7 +135,15 @@ const normalizeUser = (user: UserAccount): UserAccount => ({
   createdAt: user.createdAt ?? new Date().toISOString(),
   // Merge saved flags over defaults so new features added later auto-enable
   // for existing accounts without wiping any flags the user already set.
-  featureFlags: { ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) },
+  featureFlags: {
+    ...defaultFeatureFlags(),
+    ...(user.featureFlags ?? {}),
+    // Core personal-finance modules are available for every account.
+    income: true,
+    expenses: true,
+    moneyChat: true,
+    lend: true,
+  },
 });
 
 const upsertUser = (

@@ -18,7 +18,7 @@ type ApplicationBackup = {
 export type ValidatedApplicationBackup = {
   backup: ApplicationBackup;
   users: UserAccount[];
-  recordCounts: { accounts: number; transactions: number; investments: number; expenses: number; incomes: number; withdrawals: number };
+  recordCounts: { accounts: number; transactions: number; investments: number; expenses: number; incomes: number; withdrawals: number; lends: number };
 };
 
 const isApplicationStorageKey = (key: string) => key.startsWith("fintrack_") || key.startsWith("fintrack:");
@@ -57,7 +57,7 @@ export const validateApplicationBackup = (value: unknown): ValidatedApplicationB
     if (!entry || typeof entry !== "object") throw new Error(`Account ${index + 1} is invalid.`);
     const user = entry as Partial<UserAccount>;
     if (typeof user.id !== "string" || !user.id.trim() || typeof user.email !== "string") throw new Error(`Account ${index + 1} is missing its ID or email.`);
-    for (const field of ["transactions", "investments", "expenses", "incomes", "withdrawals", "defaultCostSchedules"] as const) {
+    for (const field of ["transactions", "investments", "expenses", "incomes", "withdrawals", "lends", "defaultCostSchedules"] as const) {
       if (user[field] !== undefined && !Array.isArray(user[field])) throw new Error(`Account ${index + 1} has invalid ${field} data.`);
     }
     if (!Array.isArray(user.transactions)) throw new Error(`Account ${index + 1} has no valid transaction list.`);
@@ -67,6 +67,7 @@ export const validateApplicationBackup = (value: unknown): ValidatedApplicationB
       ["expenses", user.expenses ?? [], (item: Record<string, unknown>) => typeof item.id === "string" && typeof item.name === "string" && typeof item.date === "string" && Number.isFinite(item.amount)],
       ["incomes", user.incomes ?? [], (item: Record<string, unknown>) => typeof item.id === "string" && typeof item.source === "string" && typeof item.date === "string" && Number.isFinite(item.amount)],
       ["withdrawals", user.withdrawals ?? [], (item: Record<string, unknown>) => typeof item.id === "string" && typeof item.date === "string" && Number.isFinite(item.amount)],
+      ["lends", user.lends ?? [], (item: Record<string, unknown>) => typeof item.id === "string" && typeof item.borrower === "string" && typeof item.date === "string" && Number.isFinite(item.amount) && typeof item.note === "string" && (item.status === "pending" || item.status === "returned") && (item.direction === undefined || item.direction === "lent" || item.direction === "receivable") && (item.dueDate === undefined || typeof item.dueDate === "string") && (item.returnedDate === undefined || typeof item.returnedDate === "string")],
       ["default cost schedules", user.defaultCostSchedules ?? [], (item: Record<string, unknown>) => typeof item.id === "string" && typeof item.name === "string" && typeof item.startDate === "string" && Number.isFinite(item.amount)],
     ] as const;
     for (const [label, records, isValidRecord] of recordLists) {
@@ -87,10 +88,11 @@ export const validateApplicationBackup = (value: unknown): ValidatedApplicationB
   const expenses = users.reduce((total, user) => total + (user.expenses?.length ?? 0), 0);
   const incomes = users.reduce((total, user) => total + (user.incomes?.length ?? 0), 0);
   const withdrawals = users.reduce((total, user) => total + (user.withdrawals?.length ?? 0), 0);
+  const lends = users.reduce((total, user) => total + (user.lends?.length ?? 0), 0);
   return {
     backup: { app: BACKUP_APP, formatVersion: BACKUP_VERSION, exportedAt: typeof candidate.exportedAt === "string" ? candidate.exportedAt : "", localStorage: entries as Record<string, string> },
     users,
-    recordCounts: { accounts: users.length, transactions, investments, expenses, incomes, withdrawals },
+    recordCounts: { accounts: users.length, transactions, investments, expenses, incomes, withdrawals, lends },
   };
 };
 

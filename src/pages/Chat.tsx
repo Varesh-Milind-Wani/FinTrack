@@ -1,8 +1,9 @@
-import { Send, X, Sparkles, TrendingUp, TrendingDown, Clock, Bot, ShieldCheck, BarChart3, Target } from "lucide-react";
+import { Send, X, Sparkles, TrendingUp, TrendingDown, Clock, Bot, ShieldCheck, BarChart3, Target, CircleDollarSign } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
-import type { Transaction, UserAccount } from "../types/finance";
+import type { LendRecord, Transaction, UserAccount } from "../types/finance";
 import { formatCurrency } from "../utils/money";
 import { calculateCurrentBalance } from "../utils/balance";
+import { parseMoneyChatEntries, toFinanceRecords } from "../utils/moneyChat";
 
 interface Message {
   id: string;
@@ -22,10 +23,12 @@ interface PendingTransaction {
 
 interface ChatProps {
   onAddTransaction?: (transaction: Transaction) => boolean | void;
+  onSaveUser?: (user: UserAccount) => void;
   user?: UserAccount;
+  mode?: "trade" | "money";
 }
 
-const Chat = ({ onAddTransaction, user }: ChatProps) => {
+const Chat = ({ onAddTransaction, onSaveUser, user, mode = "trade" }: ChatProps) => {
   const [messages, setMessages] = useState<Message[]>(() => {
     const now = new Date();
     const hour = now.getHours();
@@ -34,7 +37,9 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
     return [{
       id: crypto.randomUUID(),
       role: "assistant",
-      content: `${greeting}${firstName ? `, ${firstName}` : ""}. I'm your private FinTrack copilot. I can review your saved journal, explain concepts, help you think through a plan, or add a trade after you confirm it. What would be useful right now?`,
+      content: mode === "money"
+        ? `${greeting}${firstName ? `, ${firstName}` : ""}. Log income, expenses, money lent, or money yet to receive here. Try “chai 20”, “income 3000”, or “yet to receive 200”.`
+        : `${greeting}${firstName ? `, ${firstName}` : ""}. I'm your private FinTrack copilot. I can review your saved journal, explain concepts, help you think through a plan, or add a trade after you confirm it. What would be useful right now?`,
       timestamp: now,
       type: "text",
     }];
@@ -43,12 +48,83 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [pendingTransaction, setPendingTransaction] = useState<PendingTransaction | null>(null);
   const [costIncluded, setCostIncluded] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesListRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const submissionLock = useRef(false);
+  const migratedLendIdsRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (mode !== "money") return;
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      const viewportHeight = viewport?.height ?? window.innerHeight;
+      root.style.setProperty("--ft-money-chat-vh", `${Math.round(viewportHeight)}px`);
+      root.style.setProperty("--ft-money-chat-vv-top", `${Math.round(viewport?.offsetTop ?? 0)}px`);
+      root.dataset.ftMoneyChatViewport = "true";
+      root.dataset.ftMoneyKeyboard = viewport && window.innerHeight - viewport.height > 140 ? "open" : "closed";
+    };
+    syncViewport();
+    viewport?.addEventListener("resize", syncViewport);
+    viewport?.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+    return () => {
+      viewport?.removeEventListener("resize", syncViewport);
+      viewport?.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+      root.style.removeProperty("--ft-money-chat-vh");
+      root.style.removeProperty("--ft-money-chat-vv-top");
+      delete root.dataset.ftMoneyChatViewport;
+      delete root.dataset.ftMoneyKeyboard;
+    };
+  }, [mode]);
+
+  useEffect(() => {
+    const textarea = inputRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    const maxHeight = window.matchMedia("(max-width: 860px)").matches ? 96 : 132;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
+    textarea.style.overflowY = textarea.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [input]);
 
   // Auto-scroll to bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const messageList = messagesListRef.current;
+    if (messageList) messageList.scrollTo({ top: messageList.scrollHeight, behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    if (mode !== "money" || !user || !onSaveUser) return;
+    const migrated = (user.expenses ?? []).flatMap((expense) => {
+      const match = expense.name.match(/^(.+?)\s+(?:lend|lent|loaned)$/i);
+      if (!match || migratedLendIdsRef.current.has(expense.id) || !/^Added via Money Chat(?: · Payment: .+)?$/.test(expense.note)) return [];
+      return [{
+        id: expense.id,
+        borrower: match[1].trim(),
+        amount: expense.amount,
+        date: expense.date,
+        note: "Added from Money Chat.",
+        status: "pending" as const,
+      } satisfies LendRecord];
+    });
+    if (!migrated.length) return;
+    const migratedIds = new Set(migrated.map((record) => record.id));
+    migratedIds.forEach((id) => migratedLendIdsRef.current.add(id));
+    try {
+      onSaveUser({
+        ...user,
+        expenses: (user.expenses ?? []).filter((expense) => !migratedIds.has(expense.id)),
+        lends: [...migrated, ...(user.lends ?? [])],
+      });
+      setMessages((current) => [...current, {
+        id: crypto.randomUUID(), role: "assistant", content: `Moved ${migrated.length} previously misfiled lend ${migrated.length === 1 ? "entry" : "entries"} from Expenses to Lend.`, timestamp: new Date(), type: "text",
+      }]);
+    } catch {
+      // Keep the source expense intact if the browser cannot persist the repair.
+      migratedIds.forEach((id) => migratedLendIdsRef.current.delete(id));
+    }
+  }, [mode, user, onSaveUser]);
 
   const parseTransactionInput = (text: string): PendingTransaction | null => {
     const lowerText = text.toLowerCase().trim();
@@ -195,7 +271,8 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
 
   const handleSendMessage = async (messageText = input) => {
     const question = messageText.trim();
-    if (!question || isLoading || pendingTransaction) return;
+    if (!question || isLoading || submissionLock.current || pendingTransaction) return;
+    submissionLock.current = true;
 
     const userMessage: Message = {
       id: crypto.randomUUID(),
@@ -208,6 +285,42 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
+
+    if (mode === "money") {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 180));
+      const parsed = parseMoneyChatEntries(question);
+      const mismatchedCurrency = user && parsed.entries.find((entry) => entry.currency && entry.currency !== user.currency);
+      if (mismatchedCurrency) {
+        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: `This entry is in ${mismatchedCurrency.currency}, but your ledger stores ${user.currency}. Nothing was saved. Enter the amount in ${user.currency} to keep your records accurate.`, timestamp: new Date(), type: "text" }]);
+        setIsLoading(false);
+        submissionLock.current = false;
+        return;
+      }
+      if (!parsed.entries.length || !user || !onSaveUser) {
+        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: parsed.error ?? "Sign in before saving money entries.", timestamp: new Date(), type: "text" }]);
+        setIsLoading(false);
+        submissionLock.current = false;
+        return;
+      }
+      const records = toFinanceRecords(parsed.entries);
+      try {
+        onSaveUser({ ...user, expenses: [...records.expenses, ...(user.expenses ?? [])], incomes: [...records.incomes, ...(user.incomes ?? [])], lends: [...records.lends, ...(user.lends ?? [])] });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "The browser could not save your entry.";
+        setInput(question);
+        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: `Save failed. ${reason} Your entry is still in the input so you can retry.`, timestamp: new Date(), type: "text" }]);
+        setIsLoading(false);
+        submissionLock.current = false;
+        return;
+      }
+      const total = parsed.entries.length;
+      const summary = parsed.entries.map((entry) => `${entry.kind === "income" ? "Income" : entry.kind === "lend" ? (entry.direction === "receivable" ? "Money yet to receive" : "Money lent") : "Expense"}: ${entry.label} ${formatCurrency(entry.amount, user.currency)}${entry.date !== new Date().toLocaleDateString("en-CA") ? ` · ${entry.date}` : ""}`).join("\n");
+      const destinations = [records.incomes.length && "income", records.expenses.length && "expense", records.lends.length && "lend"].filter(Boolean);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: `Saved ${total} ${total === 1 ? "entry" : "entries"} to your ${destinations.join(", ")} records.\n${summary}`, timestamp: new Date(), type: "text" }]);
+      setIsLoading(false);
+      submissionLock.current = false;
+      return;
+    }
 
     const transaction = parseTransactionInput(question);
 
@@ -224,6 +337,7 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
       };
       setMessages((prev) => [...prev, assistantMessage]);
       setIsLoading(false);
+      submissionLock.current = false;
     } else {
       const helpRequest = /^(help|commands|what can you do)\??$/i.test(question.trim());
       window.setTimeout(() => {
@@ -236,6 +350,7 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
         };
         setMessages((prev) => [...prev, assistantMessage]);
         setIsLoading(false);
+        submissionLock.current = false;
       }, 280);
     }
   };
@@ -332,29 +447,28 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
   };
 
   return (
-    <div className="page-content chat-assistant-page">
+    <div className={`page-content chat-assistant-page ${mode === "money" ? "money-chat-page" : ""}`}>
       <div className="page-heading chat-assistant-heading">
         <div>
-          <span className="eyebrow">FINTRACK COPILOT</span>
-          <h1>Chat Assistant</h1>
-          <p>Your trade journal, quick capture, clear explanations, and everyday conversation.</p>
+          <span className="eyebrow">{mode === "money" ? "PERSONAL FINANCE · QUICK CAPTURE" : "FINTRACK COPILOT"}</span>
+          <h1 className={mode === "money" ? "money-chat-title" : undefined}>{mode === "money" && <span className="money-chat-heading-icon"><CircleDollarSign size={20} /></span>}{mode === "money" ? "Money Chat" : "Chat Assistant"}</h1>
+          <p>{mode === "money" ? "Log income, everyday spending, and money lent in plain language. Entries appear in their matching finance pages." : "Your trade journal, quick capture, clear explanations, and everyday conversation."}</p>
         </div>
-        <div className="chat-assistant-status">
+        {mode !== "money" && <div className="chat-assistant-status">
           <span className="chat-assistant-status-dot" />
           <span>Journal-aware</span>
           <span className="chat-assistant-status-divider">·</span>
           <span>No live market feed</span>
-        </div>
+        </div>}
       </div>
-
-      <div className="chat-capability-strip" aria-label="Assistant capabilities">
+      {mode !== "money" && <div className="chat-capability-strip" aria-label="Assistant capabilities">
         <span><BarChart3 size={15} /><b>Journal insights</b><small>{user?.transactions.length ?? 0} saved trades</small></span>
         <span><Target size={15} /><b>Trade discipline</b><small>Process-first guidance</small></span>
         <span><ShieldCheck size={15} /><b>Confirm before saving</b><small>You stay in control</small></span>
-      </div>
+      </div>}
 
       <div className="chat-container chat-premium-container">
-        <div className="chat-messages">
+        <div className="chat-messages" ref={messagesListRef} role="log" aria-live="polite" aria-relevant="additions text" aria-busy={isLoading} aria-label={mode === "money" ? "Money Chat conversation" : "Chat conversation"}>
           {messages.map((message) => (
             <div key={message.id} className={`chat-message ${message.role}`}>
               <div className={`chat-bubble ${message.type === "help" ? "help-message" : ""}`}>
@@ -371,7 +485,7 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
           ))}
           {isLoading && (
             <div className="chat-message assistant">
-              <div className="chat-bubble">
+              <div className="chat-bubble" role="status" aria-label="FinTrack Copilot is responding">
                 <div className="typing-indicator">
                   <span></span>
                   <span></span>
@@ -450,7 +564,7 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
               </div>
             </div>
           )}
-          {!pendingTransaction && messages.length === 1 && (
+          {mode !== "money" && !pendingTransaction && messages.length === 1 && (
             <div className="chat-message assistant">
               <div className="chat-suggestions">
                 <div className="chat-welcome-prompt">
@@ -459,32 +573,35 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
                 </div>
                 <div className="suggestions-grid">
                   {getSuggestions().map(({ label, icon: SuggestionIcon }) => (
-                    <button
-                      key={label}
-                      className="suggestion-btn"
-                      onClick={() => handleSuggestionClick(label)}
-                    >
-                      <SuggestionIcon size={15} />
-                      {label}
+                    <button key={label} className="suggestion-btn" onClick={() => handleSuggestionClick(label)}>
+                      <SuggestionIcon size={15} />{label}
                     </button>
                   ))}
                 </div>
               </div>
             </div>
           )}
-          <div ref={messagesEndRef} />
         </div>
 
         <div className="chat-input-area">
+          {mode === "money" && <div className="money-chat-quickbar" aria-label="Quick entry examples">
+            <span>Quick add</span>
+            {["chai 20", "yet to receive 200"].map((example) => (
+              <button type="button" key={example} onClick={() => { setInput((current) => current ? `${current}\n${example}` : example); inputRef.current?.focus(); }} disabled={isLoading}>
+                <Sparkles size={12} />{example}
+              </button>
+            ))}
+          </div>}
           <div className="chat-input-wrapper">
             <textarea
+              ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about your journal, a concept, or anything on your mind…"
-              aria-label="Message the FinTrack Copilot"
+          placeholder={mode === "money" ? "Try: chai 20, burger 100" : "Ask about your journal, a concept, or anything on your mind…"}
+          aria-label={mode === "money" ? "Describe income or an expense" : "Message the FinTrack Copilot"}
               rows={1}
-              disabled={!!pendingTransaction}
+              disabled={!!pendingTransaction || isLoading}
             />
             <button
               className="chat-send-button"
@@ -496,7 +613,7 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
               <Send size={18} />
             </button>
           </div>
-          <p className="chat-input-hint">Enter to send <span>·</span> Shift + Enter for a new line <span>·</span> journal answers use your saved records</p>
+          {mode !== "money" && <p className="chat-input-hint">Enter to send <span>·</span> Shift + Enter for a new line <span>·</span> journal answers use your saved records</p>}
         </div>
       </div>
     </div>
@@ -504,3 +621,4 @@ const Chat = ({ onAddTransaction, user }: ChatProps) => {
 };
 
 export default Chat;
+

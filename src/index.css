@@ -92,10 +92,6 @@ body,
   min-width: 320px;
 }
 
-html {
-  scrollbar-gutter: stable;
-}
-
 /* =========================================
    ANIMATED BACKGROUND
 ========================================= */

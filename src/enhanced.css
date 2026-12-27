@@ -1,4 +1,4 @@
-/* =========================================
+﻿/* =========================================
    WORLD-CLASS PROFESSIONAL DESIGN SYSTEM
    Inspired by: Stripe, Linear, Vercel, Figma
 ========================================= */
@@ -3332,25 +3332,6 @@ html,
 body {
   overflow-x: clip;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #3b4a62 #0b0f17;
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  width: 9px;
-}
-
-html::-webkit-scrollbar-track,
-body::-webkit-scrollbar-track {
-  background: #0b0f17;
-}
-
-html::-webkit-scrollbar-thumb,
-body::-webkit-scrollbar-thumb {
-  background: #3b4a62;
-  border: 2px solid #0b0f17;
-  border-radius: 999px;
 }
 
 .app-layout {
@@ -18431,6 +18412,86 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
   font-size: 11px;
 }
 
+.money-chat-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.money-chat-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.money-chat-heading-icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(96, 146, 236, .27);
+  border-radius: 10px;
+  color: #9bc0ff;
+  background: rgba(50, 92, 157, .15);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .035);
+}
+
+.money-chat-summary-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+  padding: 15px 17px;
+  overflow: hidden;
+  border: 1px solid rgba(95, 125, 174, .2);
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(19, 27, 40, .92), rgba(13, 19, 29, .96));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .12);
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.money-chat-summary-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(110, 150, 212, .38);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .17);
+}
+
+.money-chat-summary-icon {
+  display: grid;
+  grid-row: 1 / 4;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #93baff;
+  background: rgba(85, 135, 220, .13);
+}
+
+.money-chat-summary-card.expense .money-chat-summary-icon { color: #ff9a9a; background: rgba(222, 91, 91, .12); }
+.money-chat-summary-card.income .money-chat-summary-icon { color: #69d9ad; background: rgba(53, 187, 135, .12); }
+.money-chat-summary-label { color: var(--text-tertiary); font-size: 9px; font-weight: 650; letter-spacing: .025em; }
+.money-chat-summary-card strong { margin-top: 3px; color: var(--text-primary); font-size: clamp(16px, 1.5vw, 20px); letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.money-chat-summary-card small { margin-top: 4px; overflow: hidden; color: var(--text-quaternary); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+
+.money-chat-page .chat-premium-container {
+  height: auto;
+  min-height: 0;
+  max-height: min(760px, calc(100dvh - 220px));
+  border-radius: 14px;
+  background: #0b1018;
+}
+
+.money-chat-page .chat-premium-container .chat-messages {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: calc(100dvh - 390px);
+  overflow-y: auto;
+}
+
 .chat-assistant-status {
   display: inline-flex;
   align-items: center;
@@ -18539,6 +18600,10 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
   line-height: 1.65;
 }
 
+.money-chat-page .chat-premium-container .chat-bubble p { font-size: 13px; line-height: 1.6; }
+.money-chat-page .chat-premium-container .chat-bubble-author { font-size: 9px; }
+.money-chat-page .chat-premium-container .chat-time { font-size: 9px; }
+
 .chat-premium-container .chat-time {
   font-size: 8px;
 }
@@ -18590,10 +18655,56 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
   transform: translateY(-1px);
 }
 
+.chat-premium-container .suggestion-btn:active { transform: translateY(0); }
+
 .chat-input-area {
   padding: 13px 16px 10px;
   background: rgba(10, 15, 23, .96);
 }
+
+.money-chat-quickbar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 2px 9px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.money-chat-quickbar > span {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  color: var(--text-quaternary);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.money-chat-quickbar button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1px solid rgba(91, 131, 194, .2);
+  border-radius: 999px;
+  color: #b9c9e2;
+  background: rgba(33, 49, 72, .4);
+  font-size: 10px;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+
+.money-chat-quickbar button:hover:not(:disabled) {
+  border-color: rgba(87, 146, 255, .52);
+  color: #e8f1ff;
+  background: rgba(49, 85, 139, .32);
+}
+
+.money-chat-quickbar button:disabled { opacity: .5; cursor: default; }
+.money-chat-quickbar svg { color: #87b1fa; }
 
 .chat-input-wrapper {
   align-items: center;
@@ -18617,6 +18728,20 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
   background: transparent;
   font-size: 11px;
   line-height: 1.5;
+}
+
+.money-chat-page .chat-input-wrapper textarea { font-size: 13px; }
+
+.money-chat-page .chat-input-wrapper {
+  min-height: 54px;
+  border-radius: 11px;
+  background: #101722;
+}
+
+.money-chat-page .chat-send-button {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
 }
 
 .chat-input-wrapper textarea:focus {
@@ -18649,6 +18774,12 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
     min-height: calc(100dvh - 24px);
   }
 
+  .money-chat-page {
+    display: flex;
+    min-height: calc(100dvh - 142px);
+    flex-direction: column;
+  }
+
   .chat-assistant-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -18664,6 +18795,12 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
     padding: 9px 11px;
   }
 
+  .money-chat-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .money-chat-summary-card { grid-template-columns: 1fr; gap: 5px; padding: 10px; }
+  .money-chat-summary-icon { grid-row: auto; width: 27px; height: 27px; }
+  .money-chat-summary-card strong { font-size: clamp(12px, 3.5vw, 16px); }
+  .money-chat-summary-card small { font-size: 7px; }
+
   .chat-premium-container {
     height: calc(100dvh - 390px);
     min-height: 360px;
@@ -18673,9 +18810,33 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
   .chat-premium-container .chat-message.user .chat-bubble {
     max-width: 94%;
   }
+
+  .money-chat-page .chat-premium-container {
+    display: flex;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 340px;
+    max-height: none;
+  }
+  .money-chat-page .chat-premium-container .chat-messages {
+    flex: 1 1 auto;
+    min-height: 120px;
+    max-height: none;
+  }
+  .money-chat-quickbar { margin: 0 -2px; }
 }
 
 @media (max-width: 480px) {
+  .money-chat-page { gap: 10px; min-width: 0; width: 100%; padding-inline: 12px; }
+  .money-chat-page .chat-assistant-heading h1 { font-size: 22px; }
+  .money-chat-page .chat-assistant-heading p { max-width: 100%; font-size: 11px; line-height: 1.5; }
+  .money-chat-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .money-chat-summary-card { grid-template-columns: 26px minmax(0, 1fr); gap: 7px; padding: 10px; }
+  .money-chat-summary-card.net { grid-column: 1 / -1; }
+  .money-chat-summary-icon { grid-row: 1 / 4; width: 26px; height: 26px; }
+  .money-chat-summary-label { font-size: 8px; white-space: normal; }
+  .money-chat-summary-card strong { font-size: 15px; }
+  .money-chat-summary-card small { font-size: 8px; white-space: normal; }
   .chat-premium-container .suggestions-grid {
     grid-template-columns: 1fr;
   }
@@ -18684,9 +18845,23 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
     font-size: 8px;
   }
 
+  .money-chat-page .chat-input-area { padding: 10px 10px 9px; }
+  .money-chat-page .chat-premium-container .chat-messages { padding: 16px 10px; }
+  .money-chat-page .chat-premium-container .chat-bubble p { font-size: 12px; }
+  .money-chat-page .chat-premium-container { max-width: 100%; min-height: 320px; }
+  .money-chat-quickbar { gap: 6px; padding-bottom: 8px; }
+  .money-chat-quickbar button { min-height: 36px; }
+  .money-chat-page .chat-input-hint { font-size: 8px; line-height: 1.5; }
+
   .chat-input-hint {
     line-height: 1.5;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .money-chat-summary-card,
+  .money-chat-quickbar button,
+  .chat-premium-container .suggestion-btn { transition: none; }
 }
 
 /* Scenario Lab: deterministic bootstrap analysis of the user's recorded P&L. */
@@ -24909,3 +25084,142 @@ body .enterprise-table td :is(.table-note-preview, .time-sub) {
     font-size: 15px;
   }
 }
+
+/* Analytics modal for the existing dashboard stat-card layout */
+.personal-finance-dashboard { margin-bottom: 20px; }
+.finance-analytics-backdrop { position:fixed; z-index:1000; inset:0; display:grid; place-items:center; padding:22px; background:rgba(2,5,9,.76); backdrop-filter:blur(7px); }
+.finance-analytics-dialog { width:min(980px,100%); max-height:min(88dvh,900px); overflow:auto; padding:24px; border:1px solid #293647; border-radius:18px; background:#0d131b; color:#edf3fb; box-shadow:0 24px 80px rgba(0,0,0,.5); }
+.finance-analytics-header { display:flex; justify-content:space-between; gap:16px; padding-bottom:18px; border-bottom:1px solid #202b39; }
+.finance-analytics-header h2 { margin:5px 0; font-size:23px; } .finance-analytics-header p { margin:0; color:#91a0b3; font-size:12px; }
+.finance-analytics-header button { display:grid; width:36px; height:36px; flex:none; place-items:center; border:1px solid #293647; border-radius:10px; background:#131b25; color:#c3cedb; cursor:pointer; }
+.finance-analytics-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.finance-analytics-kpis article,.finance-analytics-lower section { min-width:0; padding:13px; border:1px solid #222e3d; border-radius:12px; background:#111821; }
+.finance-analytics-kpis article span,.finance-analytics-kpis article small { display:block; color:#91a0b3; font-size:10px; }
+.finance-analytics-kpis article strong { display:block; margin:6px 0 2px; font-size:17px; }
+.finance-analytics-kpis article .positive { color:#4fd3a1; } .finance-analytics-kpis article .negative { color:#f27d84; }
+.finance-analytics-tools { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:18px 0 6px; }
+.finance-analytics-tools > div { display:grid; gap:3px; } .finance-analytics-tools > div strong { font-size:13px; } .finance-analytics-tools > div span { color:#8797ab; font-size:11px; }
+.finance-analytics-tools label { display:flex; align-items:center; gap:8px; color:#98a7b9; font-size:11px; }
+.finance-analytics-tools select { padding:8px 10px; border:1px solid #2a3748; border-radius:9px; background:#131b25; color:#eaf0f7; }
+.finance-analytics-chart { min-height:280px; padding:6px 4px; }
+.finance-analytics-empty { display:grid; min-height:220px; align-content:center; justify-items:center; gap:7px; color:#93a2b5; text-align:center; }
+.finance-analytics-empty strong { color:#dce5ef; }
+.finance-forecast-note { padding:12px 14px; border:1px solid rgba(202,151,63,.22); border-radius:10px; background:rgba(202,151,63,.07); color:#c6b58f; font-size:11px; line-height:1.6; }
+.finance-analytics-lower { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
+.finance-analytics-lower.single { grid-template-columns:1fr; }
+.finance-analytics-lower h3 { margin:0 0 8px; font-size:12px; }
+.finance-analytics-category { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid #202a37; color:#9eacbd; font-size:11px; }
+.finance-analytics-category strong { flex:none; color:#e8eef6; }
+@media (max-width:900px) { .finance-analytics-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) {
+  .finance-analytics-backdrop { align-items:end; padding:0; }
+  .finance-analytics-dialog { width:100%; max-height:92dvh; padding:18px 14px calc(18px + env(safe-area-inset-bottom)); border-radius:18px 18px 0 0; }
+  .finance-analytics-header h2 { font-size:20px; } .finance-analytics-kpis { gap:8px; }
+  .finance-analytics-kpis article { padding:10px; } .finance-analytics-kpis article strong { font-size:14px; }
+  .finance-analytics-tools { align-items:flex-start; flex-direction:column; }
+  .finance-analytics-tools label { width:100%; justify-content:space-between; }
+  .finance-analytics-tools select { flex:1; }
+  .finance-analytics-chart { min-height:240px; overflow:hidden; }
+  .finance-analytics-lower { grid-template-columns:1fr; }
+}
+
+/* Mobile Money Chat keeps the message history scrollable and the composer visible. */
+@media (max-width:760px) {
+  .money-chat-page {
+    box-sizing:border-box;
+    height:calc(100dvh - 142px);
+    min-height:0;
+    overflow:hidden;
+    padding-bottom:0;
+  }
+  .money-chat-page .chat-premium-container {
+    box-sizing:border-box;
+    display:flex;
+    flex:1 1 0;
+    min-height:0;
+    height:auto;
+    overflow:hidden;
+  }
+  .money-chat-page .chat-premium-container .chat-messages {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .money-chat-page .chat-input-area {
+    box-sizing:border-box;
+    flex:0 0 auto;
+    width:100%;
+    padding:9px 10px max(9px, env(safe-area-inset-bottom));
+    border-top:1px solid rgba(95,125,174,.17);
+    background:#0b1018;
+  }
+  .money-chat-page .money-chat-quickbar {
+    width:100%;
+    max-width:100%;
+    margin:0;
+    padding:0 0 8px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+  }
+  .money-chat-page .money-chat-quickbar::-webkit-scrollbar { display:none; }
+  .money-chat-page .chat-input-wrapper {
+    display:flex;
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    gap:7px;
+    padding:4px;
+  }
+  .money-chat-page .chat-input-wrapper textarea {
+    box-sizing:border-box;
+    flex:1 1 auto;
+    width:0;
+    min-width:0;
+    min-height:46px;
+    max-height:96px;
+    padding:11px 10px;
+    overflow-y:auto;
+    font-size:14px;
+  }
+  .money-chat-page .chat-send-button { flex:0 0 42px; width:42px; height:42px; }
+}
+
+@media (max-width:480px) {
+  .money-chat-page { height:calc(100dvh - 132px); }
+  .money-chat-page .chat-premium-container { min-height:0; }
+  .money-chat-page .chat-input-area { padding-inline:8px; }
+}
+
+@media (max-width:760px) {
+  .money-chat-page { gap:6px; }
+  .money-chat-page .chat-assistant-heading { margin:0; padding:0; gap:4px; }
+  .money-chat-page .money-chat-summary { margin-top:0; }
+  .ft-tab-expense-add { display:grid; place-items:center; width:27px; height:27px; border-radius:50%; color:#10151c; background:#f4f6f9; box-shadow:0 2px 8px rgba(0,0,0,.24); }
+  .ft-tab-expense-add svg { stroke-width:2.4; }
+}
+
+@media (max-width:760px) {
+  .money-chat-page { height:calc(100dvh - 112px); }
+  .money-chat-page .chat-assistant-heading { margin-bottom:0; }
+}
+@media (max-width:480px) {
+  .money-chat-page { height:calc(100dvh - 112px); }
+}
+
+@media (min-width:761px) {
+  .money-chat-page .chat-premium-container {
+    display:flex;
+    flex:1 1 auto;
+    height:min(760px, calc(100dvh - 220px));
+    min-height:380px;
+    max-height:none;
+  }
+  .money-chat-page .chat-premium-container .chat-messages {
+    flex:1 1 auto;
+    min-height:0;
+    max-height:none;
+  }
+}
+

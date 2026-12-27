@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+﻿import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CalendarDays,
   Check,
@@ -31,16 +31,29 @@ import "../settings-page.css";
 
 import type { DefaultCostSchedule, FeatureFlags, UserAccount } from "../types/finance";
 import { formatCurrency, getCurrencyRateDate } from "../utils/money";
-import { calculateCurrentBalance } from "../utils/balance";
+import { calculateCurrentBalance, calculatePersonalFinanceBalance } from "../utils/balance";
 import { createBalancePinSalt, hashBalancePin, verifyBalancePin } from "../utils/balancePin";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useAppDialog } from "../components/AppDialog";
-import { createApplicationBackup, readApplicationBackupFile, restoreApplicationBackup } from "../utils/applicationBackup";
+import { createApplicationBackup, readApplicationBackupFile, restoreApplicationBackup, validateApplicationBackup } from "../utils/applicationBackup";
 import { exportApplicationBackupExcel, readApplicationBackupExcelFile } from "../utils/applicationBackupExcel";
 import { defaultFeatureFlags } from "../utils/storage";
 
 type SettingsTab = "account" | "security" | "costs" | "features" | "backup";
 type StatusMessage = { text: string; type: "success" | "error" } | null;
+const TRANSACTION_DEPENDENT_FEATURES: readonly (keyof FeatureFlags)[] = [
+  "tradeSignal", "analytics", "profitLoss", "withdrawals", "reports", "weeklyAnalysis",
+  "investment", "diversificationAnalysis", "rebalancePlanner", "chat", "aiAnalysis", "scenarioLab", "notifications",
+];
+const REQUIRED_ALWAYS_ON_FEATURES: readonly (keyof FeatureFlags)[] = ["income", "expenses", "moneyChat", "lend"];
+const getFeatureFlagsForUser = (user: UserAccount): FeatureFlags => ({
+  ...defaultFeatureFlags(),
+  ...(user.featureFlags ?? {}),
+  income: true,
+  expenses: true,
+  moneyChat: true,
+  lend: true,
+});
 
 const SUPPORTED_DISPLAY_CURRENCIES = ["INR", "USD", "GBP", "CAD", "JPY"] as const;
 
@@ -100,12 +113,6 @@ const Settings = ({ user, onSave }: Props) => {
   const [investmentIncluded, setInvestmentIncluded] = useState(
     user.investmentIncluded ?? false
   );
-  const [incomeTrackingEnabled, setIncomeTrackingEnabled] = useState(
-    user.incomeTrackingEnabled !== false
-  );
-  const [expenseTrackingEnabled, setExpenseTrackingEnabled] = useState(
-    user.expenseTrackingEnabled !== false
-  );
   const [status, setStatus] = useState<StatusMessage>(null);
   const [schedules, setSchedules] = useState<DefaultCostSchedule[]>(
     user.defaultCostSchedules ?? []
@@ -121,7 +128,7 @@ const Settings = ({ user, onSave }: Props) => {
 
   // Feature flags state - merged with defaults
   const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(
-    () => ({ ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) })
+    () => getFeatureFlagsForUser(user)
   );
 
   // Sync local form state when switching to a different user account
@@ -136,10 +143,8 @@ const Settings = ({ user, onSave }: Props) => {
     setDisplayCurrency(getSafeDisplayCurrency(user));
     setDailyLossLimit(String(user.dailyLossLimit ?? 0));
     setInvestmentIncluded(user.investmentIncluded ?? false);
-    setIncomeTrackingEnabled(user.incomeTrackingEnabled !== false);
-    setExpenseTrackingEnabled(user.expenseTrackingEnabled !== false);
     setSchedules(user.defaultCostSchedules ?? []);
-    setFeatureFlags({ ...defaultFeatureFlags(), ...(user.featureFlags ?? {}) });
+    setFeatureFlags(getFeatureFlagsForUser(user));
     setShowUnlockPrompt(false);
     setUnlockPassword("");
     setUnlockStatus(null);
@@ -207,8 +212,6 @@ const Settings = ({ user, onSave }: Props) => {
       displayCurrency,
       dailyLossLimit: nextDailyLossLimit,
       investmentIncluded,
-      incomeTrackingEnabled,
-      expenseTrackingEnabled,
       defaultCostAmount: user.defaultCostAmount ?? 0,
       defaultCostSchedules: schedules,
       transactions: user.transactions,
@@ -343,11 +346,14 @@ const Settings = ({ user, onSave }: Props) => {
   };
 
   const handleToggleFeature = (key: keyof FeatureFlags) => {
+    if (REQUIRED_ALWAYS_ON_FEATURES.includes(key)) return;
+    const nextEnabled = !featureFlags[key];
     const nextFlags: FeatureFlags = {
       ...featureFlags,
-      [key]: !featureFlags[key],
+      [key]: nextEnabled,
     };
     setFeatureFlags(nextFlags);
+    if (key === "transactions" && !nextEnabled && activeTab === "costs") setActiveTab("features");
     // Persist immediately so sidebar + routing reflect the change at once
     onSave({ ...user, featureFlags: nextFlags });
   };
@@ -464,6 +470,9 @@ const Settings = ({ user, onSave }: Props) => {
       ? calculateCurrentBalance({ ...user, startingBalance: parsedStartingBalance, balanceAdjustment: 0 })
       : baseTradingBalance;
   const shownCurrentBalance = shownTradingBalance + (investmentIncluded ? openInvestmentTotal : 0);
+  const shownHeaderBalance = featureFlags.transactions
+    ? shownCurrentBalance
+    : calculatePersonalFinanceBalance(user.incomes ?? [], user.expenses ?? [], user.lends ?? []);
 
   const sortMark = (key: "date" | "name" | "amount") => {
     if (scheduleSort.key !== key) return <ChevronsUpDown size={13} />;
@@ -502,6 +511,7 @@ const Settings = ({ user, onSave }: Props) => {
   const handleExportApplicationData = () => {
     try {
       const backup = createApplicationBackup();
+      validateApplicationBackup(backup);
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -527,7 +537,7 @@ const Settings = ({ user, onSave }: Props) => {
     try {
       const counts = exportApplicationBackupExcel();
       setBackupStatus({
-        text: `Complete Excel backup downloaded: ${counts.accounts} accounts, ${counts.transactions} trades, ${counts.investments} investments, ${counts.expenses} expenses, ${counts.incomes} income entries, ${counts.withdrawals} withdrawals, ${counts.costSchedules} cost schedules, and ${counts.storageKeys} full-app data keys.`,
+        text: `Complete Excel backup downloaded: ${counts.accounts} accounts, ${counts.transactions} trades, ${counts.investments} investments, ${counts.expenses} expenses, ${counts.incomes} income entries, ${counts.withdrawals} withdrawals, ${counts.lends} lend records, ${counts.costSchedules} cost schedules, and ${counts.storageKeys} full-app data keys.`,
         type: "success",
       });
     } catch (error) {
@@ -545,9 +555,9 @@ const Settings = ({ user, onSave }: Props) => {
       const validated = format === "excel"
         ? await readApplicationBackupExcelFile(file)
         : await readApplicationBackupFile(file);
-      const { accounts, transactions, investments, expenses, incomes, withdrawals } = validated.recordCounts;
+      const { accounts, transactions, investments, expenses, incomes, withdrawals, lends } = validated.recordCounts;
       const confirmed = await showConfirm(
-        `Restore ${accounts} account${accounts === 1 ? "" : "s"} and all saved data (${transactions} trades, ${investments} investments, ${expenses} expenses, ${incomes} income entries, and ${withdrawals} withdrawals)? This replaces all FinTrack data in this browser. Export your current backup first if you may need it.`,
+        `Restore ${accounts} account${accounts === 1 ? "" : "s"} and all saved data (${transactions} trades, ${investments} investments, ${expenses} expenses, ${incomes} income entries, ${withdrawals} withdrawals, and ${lends} lend records)? This replaces all FinTrack data in this browser. Export your current backup first if you may need it.`,
         "Restore full application backup",
       );
       if (!confirmed) return;
@@ -574,17 +584,17 @@ const Settings = ({ user, onSave }: Props) => {
           <div className="settings-stat-chip">
             <Wallet size={16} />
             <div>
-              <small>Balance</small>
-              <strong>{formatCurrency(shownCurrentBalance, currency)}</strong>
+              <small>{featureFlags.transactions ? "Trading balance" : "Personal balance"}</small>
+              <strong>{formatCurrency(shownHeaderBalance, currency)}</strong>
             </div>
           </div>
-          <div className="settings-stat-chip">
+          {featureFlags.transactions && <div className="settings-stat-chip">
             <BarChart3 size={16} />
             <div>
               <small>Trades</small>
               <strong>{user.transactions.length}</strong>
             </div>
-          </div>
+          </div>}
           <div className="settings-stat-chip">
             <TrendingUp size={16} />
             <div>
@@ -604,7 +614,7 @@ const Settings = ({ user, onSave }: Props) => {
             { id: "costs",    icon: <Database size={15} />,    label: "Trading Costs" },
             { id: "features", icon: <ToggleRight size={15} />, label: "Features"      },
             { id: "backup",   icon: <Download size={15} />,    label: "Backup"        },
-          ] as { id: SettingsTab; icon: ReactNode; label: string }[]
+          ].filter(({ id }) => id !== "costs" || featureFlags.transactions) as { id: SettingsTab; icon: ReactNode; label: string }[]
         ).map(({ id, icon, label }) => (
           <button
             key={id}
@@ -623,7 +633,7 @@ const Settings = ({ user, onSave }: Props) => {
       {/* TAB: ACCOUNT */}
       {activeTab === "account" && (
         <div className="settings-tab-content">
-          <div className="settings-two-col">
+          <div className={`settings-two-col ${featureFlags.transactions ? "" : "settings-two-col-no-trading"}`}>
 
             {/* Starting balance card */}
             <section className="settings-card" id="settings-account-defaults">
@@ -750,8 +760,8 @@ const Settings = ({ user, onSave }: Props) => {
               </div>
             </section>
 
-            {/* Balance overview card */}
-            <section className="settings-card" id="settings-account-summary">
+            {/* Balance overview is part of the Transactions module. */}
+            {featureFlags.transactions && <section className="settings-card" id="settings-account-summary">
               <div className="settings-card-header">
                 <div className="settings-card-icon-wrap accent-green"><Wallet size={16} /></div>
                 <div>
@@ -811,10 +821,10 @@ const Settings = ({ user, onSave }: Props) => {
                 </div>
 
                 <div className="settings-overview-stats">
-                  <div className="settings-overview-stat">
+                  {featureFlags.transactions && <div className="settings-overview-stat">
                     <span>Transactions</span>
                     <strong>{user.transactions.length}</strong>
-                  </div>
+                  </div>}
                   <div className="settings-overview-stat">
                     <span>Starting balance</span>
                     <strong>{formatCurrency(user.startingBalance, currency)}</strong>
@@ -851,54 +861,8 @@ const Settings = ({ user, onSave }: Props) => {
                     <span className="fm-toggle-thumb" />
                   </button>
                 </div>
-
-                <div className="settings-toggle-row">
-                  <div className="settings-toggle-info">
-                    <ArrowUpDown size={15} />
-                    <div>
-                      <strong>Income tracking</strong>
-                      <span>Turn OFF to hide the income summary cards on the dashboard</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIncomeTrackingEnabled((value) => !value);
-                      setStatus(null);
-                    }}
-                    className={`fm-toggle-switch ${incomeTrackingEnabled ? "on" : "off"}`}
-                    aria-checked={incomeTrackingEnabled}
-                    role="switch"
-                    aria-label="Income tracking"
-                  >
-                    <span className="fm-toggle-thumb" />
-                  </button>
-                </div>
-
-                <div className="settings-toggle-row">
-                  <div className="settings-toggle-info">
-                    <ArrowUpDown size={15} />
-                    <div>
-                      <strong>Expense tracking</strong>
-                      <span>Turn OFF to exclude expenses from the balance and hide the expense summary cards</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setExpenseTrackingEnabled((value) => !value);
-                      setStatus(null);
-                    }}
-                    className={`fm-toggle-switch ${expenseTrackingEnabled ? "on" : "off"}`}
-                    aria-checked={expenseTrackingEnabled}
-                    role="switch"
-                    aria-label="Expense tracking"
-                  >
-                    <span className="fm-toggle-thumb" />
-                  </button>
-                </div>
               </div>
-            </section>
+            </section>}
           </div>
 
           {/* Save bar */}
@@ -996,7 +960,7 @@ const Settings = ({ user, onSave }: Props) => {
       )}
 
       {/* TAB: TRADING COSTS */}
-      {activeTab === "costs" && (
+      {activeTab === "costs" && featureFlags.transactions && (
         <div className="settings-tab-content">
           <section className="settings-card settings-card-full default-cost-panel" id="settings-cost-schedules">
             <div className="settings-card-header">
@@ -1149,6 +1113,7 @@ const Settings = ({ user, onSave }: Props) => {
                 [
                   { key: "income"                 as const, label: "Income",                 description: "Track salary, dividends, and other income outside trading." },
                   { key: "expenses"               as const, label: "Expenses",               description: "Track personal spending and include it in your balance." },
+                  { key: "lend"                   as const, label: "Lend",                   description: "Track money lent to people and what has been paid back." },
                   { key: "transactions"           as const, label: "Transactions",             description: "Full trading ledger. Add, edit, and review every profit and loss entry." },
                   { key: "tradeSignal"             as const, label: "Trade Signals",            description: "Live market signals, fear & greed index, and VIX momentum indicators." },
                   { key: "analytics"               as const, label: "Analytics",                description: "Deep performance charts, drawdown analysis, and trading pattern insights." },
@@ -1160,12 +1125,14 @@ const Settings = ({ user, onSave }: Props) => {
                   { key: "diversificationAnalysis" as const, label: "Diversification Analysis", description: "Visual breakdown of your portfolio allocation across asset classes." },
                   { key: "rebalancePlanner"        as const, label: "Rebalancing Planner",      description: "Target-weight rebalancing tool to keep your portfolio allocation on track." },
                   { key: "chat"                    as const, label: "Chat Assistant",          description: "Ask questions about your saved money data in a chat, and add records from the chat." },
+                  { key: "moneyChat"               as const, label: "Money Chat",              description: "Quickly record everyday income and expenses with natural-language chat." },
                   { key: "aiAnalysis"              as const, label: "AI Analysis",              description: "AI-powered trade review, pattern detection, and smart entry suggestions." },
                   { key: "scenarioLab"             as const, label: "Scenario Lab",             description: "What-if simulation tool to model risk and project trading outcomes." },
                   { key: "notifications"           as const, label: "Notifications",            description: "Daily trading reminders and weekday check-in notification history." },
                 ] as const
-              ).map(({ key, label, description }) => {
-                const enabled = featureFlags[key] !== false;
+              ).filter(({ key }) => featureFlags.transactions || !TRANSACTION_DEPENDENT_FEATURES.includes(key)).map(({ key, label, description }) => {
+                const requiredOn = REQUIRED_ALWAYS_ON_FEATURES.includes(key);
+                const enabled = requiredOn || featureFlags[key] !== false;
                 return (
                   <div key={key} className={`feature-card ${enabled ? "enabled" : "disabled"}`}>
                     <div className="feature-card-top">
@@ -1175,7 +1142,7 @@ const Settings = ({ user, onSave }: Props) => {
                           {enabled ? "On" : "Off"}
                         </span>
                       </div>
-                      <button
+                      {requiredOn ? <span className="feature-always-on">Always on</span> : <button
                         type="button"
                         role="switch"
                         aria-checked={enabled}
@@ -1184,7 +1151,7 @@ const Settings = ({ user, onSave }: Props) => {
                         onClick={() => handleToggleFeature(key)}
                       >
                         <span className="fm-toggle-thumb" />
-                      </button>
+                      </button>}
                     </div>
                     <p className="feature-card-desc">{description}</p>
                   </div>

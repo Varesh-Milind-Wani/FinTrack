@@ -1,4 +1,4 @@
-export type TransactionType = "profit" | "loss";
+﻿export type TransactionType = "profit" | "loss";
 
 export type InvestmentType = "stocks" | "mutual_fund" | "crypto" | "gold" | "real_estate" | "fd" | "other";
 
@@ -69,6 +69,8 @@ export type LendStatus = "pending" | "returned";
 /** Money given to another person that is expected to come back. */
 export interface LendRecord {
   id: string;
+  /** lent = cash already given out; receivable = money expected from another source. */
+  direction?: "lent" | "receivable";
   borrower: string;
   amount: number;
   date: string;
@@ -85,24 +87,6 @@ export interface IncomeEntry {
   amount: number;
   date: string;
   note: string;
-}
-
-export type LendingStatus = "pending" | "returned";
-
-export interface Lending {
-  id: string;
-  /** Person who received the money. */
-  person: string;
-  amount: number;
-  /** Date the money was given. */
-  date: string;
-  /** Optional date the money is expected back. */
-  dueDate?: string;
-  note: string;
-  /** pending = not received back yet; returned = money is back. */
-  status: LendingStatus;
-  /** Date the money was marked as returned. */
-  returnedDate?: string;
 }
 
 export interface Transaction {
@@ -194,9 +178,7 @@ export interface UserAccount {
   lends?: LendRecord[];
   /** When true, investment total is added to balance across the entire app */
   investmentIncluded?: boolean;
-  /** Enables the dedicated income tracker. Absent means ON. */
-  incomeTrackingEnabled?: boolean;
-  /** Enables the dedicated expense tracker and includes its total in balance. Absent means ON. */
+  /** Enables the dedicated expense tracker and includes its total in balance. */
   expenseTrackingEnabled?: boolean;
   /** Whether the default cost amount is locked */
   costLocked?: boolean;
@@ -220,6 +202,8 @@ export interface FeatureFlags {
   rebalancePlanner?: boolean;
   aiAnalysis?: boolean;
   chat?: boolean;
+  moneyChat?: boolean;
+  lend?: boolean;
   scenarioLab?: boolean;
   notifications?: boolean;
 }

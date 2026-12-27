@@ -1,4 +1,4 @@
-/* Settings page layout & visual polish. Loaded with the page so it wins over older panel rules. */
+﻿/* Settings page layout & visual polish. Loaded with the page so it wins over older panel rules. */
 
 .page-content.settings-page {
   position: relative;
@@ -178,6 +178,10 @@
   display: grid;
   gap: 14px;
   min-width: 0;
+}
+
+.settings-two-col-no-trading {
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 
 .settings-two-col {
@@ -689,6 +693,21 @@
   color: #8b98ab;
   background: rgba(148, 163, 184, 0.12);
   border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.feature-always-on {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(0, 229, 160, 0.2);
+  border-radius: 999px;
+  color: #49e7b8;
+  background: rgba(0, 229, 160, 0.08);
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .035em;
+  white-space: nowrap;
 }
 
 .feature-card-desc {
