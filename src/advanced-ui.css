@@ -4706,9 +4706,9 @@ a,
     padding:calc(56px + env(safe-area-inset-top,0px)) 0 calc(68px + env(safe-area-inset-bottom,0px)) !important;
   }
   .app-content-shell:has(.money-chat-page) > .main-area > .money-chat-page {
-    flex:1 1 0 !important;
+    flex:0 1 calc(100% - 100px) !important;
     width:100% !important;
-    height:auto !important;
+    height:calc(100% - 100px) !important;
     min-height:0 !important;
     max-height:none !important;
     overflow:hidden !important;
@@ -4823,6 +4823,16 @@ a,
     height:auto !important;
     min-height:0 !important;
     margin:12px 10px 10px !important;
+  }
+}
+
+/* Keep mobile browsers from zooming the page when the Money Chat composer is focused. */
+@media (max-width:860px) {
+  .money-chat-page .chat-input-wrapper textarea,
+  .money-chat-page .chat-input-wrapper textarea:focus,
+  .money-chat-page .chat-input-wrapper textarea:focus-visible {
+    font-size:16px !important;
+    -webkit-text-size-adjust:100%;
   }
 }
 

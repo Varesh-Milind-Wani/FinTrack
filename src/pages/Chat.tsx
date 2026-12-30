@@ -50,8 +50,23 @@ const Chat = ({ onAddTransaction, onSaveUser, user, mode = "trade" }: ChatProps)
   const [costIncluded, setCostIncluded] = useState(false);
   const messagesListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const originalViewportContentRef = useRef<string | null>(null);
   const submissionLock = useRef(false);
   const migratedLendIdsRef = useRef(new Set<string>());
+
+  const lockViewportZoom = () => {
+    if (mode !== "money") return;
+    const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    if (!viewportMeta) return;
+    if (originalViewportContentRef.current === null) originalViewportContentRef.current = viewportMeta.content;
+    viewportMeta.content = "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover";
+  };
+
+  const restoreViewportZoom = () => {
+    const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    if (viewportMeta && originalViewportContentRef.current !== null) viewportMeta.content = originalViewportContentRef.current;
+    originalViewportContentRef.current = null;
+  };
 
   useEffect(() => {
     if (mode !== "money") return;
@@ -596,6 +611,9 @@ const Chat = ({ onAddTransaction, onSaveUser, user, mode = "trade" }: ChatProps)
             <textarea
               ref={inputRef}
               value={input}
+              onPointerDown={lockViewportZoom}
+              onFocus={lockViewportZoom}
+              onBlur={restoreViewportZoom}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
           placeholder={mode === "money" ? "Try: chai 20, burger 100" : "Ask about your journal, a concept, or anything on your mind…"}
