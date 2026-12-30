@@ -1,0 +1,1 @@
+import{K as e}from"./index-ChR_K1-m.js";var t=e(`chevron-up`,[[`path`,{d:`m18 15-6-6-6 6`,key:`153udz`}]]);export{t};
