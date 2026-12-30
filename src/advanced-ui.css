@@ -2789,7 +2789,7 @@ a,
   box-sizing: border-box;
   width: min(1180px, calc(100vw - 36px));
   max-width: calc(100vw - 36px);
-  max-height: calc(100dvh - 36px);
+  max-height: calc(100dvh - 136px);
   overflow-x: hidden;
   overflow-y: auto;
   border: 1px solid #1b1d21;
@@ -3004,8 +3004,8 @@ a,
   .cashflow-analytics-dialog {
     width: 100vw;
     max-width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: calc(100dvh - 100px);
+    max-height: calc(100dvh - 100px);
     border: 0;
     border-radius: 0;
   }
@@ -4525,8 +4525,12 @@ a,
     min-height:0 !important;
     max-height:none !important;
     gap:10px;
+    margin-bottom:100px;
     overflow:hidden !important;
     padding:10px 12px 6px !important;
+  }
+  html[data-ft-money-keyboard="open"] .app-content-shell:has(.money-chat-page)>.main-area>.money-chat-page {
+    margin-bottom:0;
   }
   .money-chat-page .chat-assistant-heading {
     display:flex;
@@ -5119,4 +5123,82 @@ a,
     width:0 !important;
     height:0 !important;
   }
+}
+
+/* Keep mobile search controls above iOS's input focus zoom threshold. */
+@media (max-width:860px) {
+  :is(input[type="search"], input[placeholder*="search" i], .search-box input, .search-input) {
+    font-size:16px !important;
+  }
+}
+
+/* Month-to-date context, action ideas, and category group details in cashflow analytics. */
+.cashflow-month-guidance {
+  display:grid;
+  grid-template-columns:minmax(220px,.8fr) minmax(0,1.8fr);
+  gap:12px;
+  padding:14px 22px 0;
+}
+.cashflow-month-check,
+.cashflow-suggestions {
+  min-width:0;
+  padding:13px 14px;
+  border:1px solid #20242b;
+  border-radius:12px;
+  background:#0e1013;
+}
+.cashflow-month-check { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:7px 12px; }
+.cashflow-month-check-copy { display:flex; min-width:0; flex-direction:column; gap:3px; }
+.cashflow-month-check-copy>span,
+.cashflow-month-progress>div { color:#8a9099; font-size:10px; font-weight:650; letter-spacing:.04em; text-transform:uppercase; }
+.cashflow-month-check-copy>strong { color:#f4f5f7; font-size:20px; letter-spacing:-.03em; }
+.cashflow-month-check-copy>small { color:#858c96; font-size:10px; line-height:1.45; }
+.cashflow-month-delta { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:4px; color:#ef7777; }
+.cashflow-month-delta.is-down { color:#42c98a; }
+.cashflow-month-delta b { font-size:15px; }
+.cashflow-month-delta span { grid-column:2; font-size:9px; }
+.cashflow-month-progress { grid-column:1/-1; display:grid; gap:6px; margin-top:3px; }
+.cashflow-month-progress>div { display:flex; justify-content:space-between; gap:8px; text-transform:none; letter-spacing:0; }
+.cashflow-month-progress>div b { color:#aeb5bf; font-size:10px; font-weight:600; }
+.cashflow-month-progress-track { height:5px; overflow:hidden; border-radius:8px; background:#22262d; }
+.cashflow-month-progress-track i { display:block; height:100%; border-radius:inherit; background:#7da8ff; }
+.cashflow-suggestions-title { display:flex; align-items:center; gap:7px; color:#a9c4ff; }
+.cashflow-suggestions-title strong { color:#e9edf4; font-size:11.5px; }
+.cashflow-suggestions-title>span { margin-left:auto; color:#777f8a; font-size:9.5px; }
+.cashflow-suggestion-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.cashflow-suggestion-list article { display:flex; align-items:flex-start; gap:7px; min-width:0; padding:9px; border:1px solid #1d222b; border-radius:9px; background:#10141a; }
+.cashflow-suggestion-list article>svg { flex:0 0 14px; margin-top:1px; color:#7da8ff; }
+.cashflow-suggestion-list article strong { display:block; color:#dce3ed; font-size:10.5px; line-height:1.35; }
+.cashflow-suggestion-list article p { margin:3px 0 0; color:#8f98a6; font-size:10px; line-height:1.45; }
+.cashflow-group-breakdown { padding:14px 22px 20px; }
+.cashflow-group-breakdown-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:9px; }
+.cashflow-group-breakdown-head h3 { margin:0; color:#f1f3f6; font-size:13px; }
+.cashflow-group-breakdown-head p { margin:3px 0 0; color:#858c96; font-size:10px; line-height:1.4; }
+.cashflow-group-breakdown-head>span { color:#818995; font-size:9.5px; text-align:right; }
+.cashflow-group-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.cashflow-group-card { min-width:0; padding:11px; border:1px solid #20242b; border-radius:10px; background:#0e1013; }
+.cashflow-group-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cashflow-group-card-head>span { display:flex; align-items:center; gap:7px; color:#e7e9ec; font-size:11px; font-weight:650; }
+.cashflow-group-card-head i { width:8px; height:8px; flex:0 0 8px; border-radius:50%; }
+.cashflow-group-card-head>b { color:#e9edf3; font-size:11px; white-space:nowrap; }
+.cashflow-group-compare { display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; margin-top:8px; padding-top:7px; border-top:1px solid #1d2025; color:#858c96; font-size:9px; }
+.cashflow-group-compare b { margin-left:auto; font-size:10px; }
+.cashflow-group-compare .positive { color:#42c98a; }
+.cashflow-group-compare .negative { color:#ef7777; }
+.cashflow-group-compare .neutral { color:#939ba7; }
+.cashflow-group-card ul { display:grid; gap:5px; margin:8px 0 0; padding:0; list-style:none; }
+.cashflow-group-card li { display:flex; justify-content:space-between; gap:8px; color:#9ba3ad; font-size:9.5px; }
+.cashflow-group-card li b { color:#c9ced6; font-weight:550; white-space:nowrap; }
+@media (max-width:900px) {
+  .cashflow-month-guidance { grid-template-columns:minmax(0,1fr); }
+  .cashflow-group-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:640px) {
+  .cashflow-month-guidance { padding:12px 16px 0; }
+  .cashflow-suggestions-title { flex-wrap:wrap; }
+  .cashflow-suggestions-title>span { flex:0 0 100%; margin-left:22px; }
+  .cashflow-suggestion-list,.cashflow-group-grid { grid-template-columns:minmax(0,1fr); }
+  .cashflow-group-breakdown { padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px)); }
+  .cashflow-group-breakdown-head { align-items:flex-start; flex-direction:column; }
+  .cashflow-group-breakdown-head>span { text-align:left; }
 }
